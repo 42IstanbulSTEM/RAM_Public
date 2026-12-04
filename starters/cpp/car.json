@@ -1,0 +1,5 @@
+{
+  "name": "cpp",
+  "look": { "body": "formula", "color": "#00599c", "accent": "#a8b9cc", "pattern": "stripe" },
+  "setup": { "wing": 5, "gearing": 3.9, "boost": "hybrid", "batteryKJ": 740, "tyres": "medium", "body": "standard" }
+}

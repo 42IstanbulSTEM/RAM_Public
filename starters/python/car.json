@@ -1,0 +1,5 @@
+{
+  "name": "python",
+  "look": { "body": "formula", "color": "#3776ab", "accent": "#ffd43b", "pattern": "stripe" },
+  "setup": { "wing": 5, "gearing": 3.9, "boost": "hybrid", "batteryKJ": 740, "tyres": "medium", "body": "standard" }
+}

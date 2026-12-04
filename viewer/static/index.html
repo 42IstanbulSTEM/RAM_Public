@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race Against Machine · Replay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">RACE <span>AGAINST</span> MACHINE</div>
+    <div id="race-info" class="race-info"></div>
+    <div class="spacer"></div>
+    <div id="garage-bar" class="garage-bar" hidden>
+      <span id="g-car" class="muted"></span>
+      <label for="g-rivals" class="muted">Rakip</label>
+      <select id="g-rivals"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <button id="g-race" class="race-btn">Yeni yarış</button>
+    </div>
+    <button id="code-toggle" title="Kod editörünü aç / kapat" hidden>Kod</button>
+    <select id="theme-select" title="Arka plan"></select>
+    <select id="replay-select" title="Replay dosyaları"></select>
+    <label class="file-btn" title="Replay dosyası aç">Aç…<input id="file-input" type="file" accept=".json"></label>
+  </header>
+
+  <main>
+    <section id="code" hidden>
+      <div class="code-head">
+        <b id="bot-name">Bot</b>
+        <span id="code-status" class="muted"></span>
+      </div>
+      <div class="code-bar">
+        <select id="code-file" title="Bot klasöründeki dosyalar"></select>
+        <label class="file-btn" title="Bilgisayarından bir dosyanın içeriğini editöre yükle">Dosyadan yükle…<input id="code-local" type="file"></label>
+        <button id="code-save" title="Dosyayı kaydet (Ctrl+S / ⌘S)">Kaydet</button>
+      </div>
+      <div class="code-bar">
+        <span class="muted">Pist</span>
+        <input id="code-seed" class="seed" placeholder="rastgele" maxlength="40" spellcheck="false" title="Yarışın koşulacağı pist. Boş bırakırsan her yarışta yeni bir pist.">
+        <button id="code-new-track" title="Rastgele yeni bir pist üret ve göster">🎲 Yeni pist</button>
+        <button id="code-show-track" title="Kutudaki pisti göster">Göster</button>
+      </div>
+      <div class="code-bar">
+        <span class="muted">Rakip</span>
+        <select id="code-rivals"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        <button id="code-race" class="race-btn" title="Kaydeder, derler, yarışı koşturur ve oynatır (Ctrl+Enter / ⌘Enter)">Derle ve yarıştır</button>
+        <span id="code-runs" class="muted"></span>
+      </div>
+      <div id="code-editor"></div>
+      <pre id="code-out" class="muted">Botunu düzenle, "Derle ve yarıştır"a bas. Yeni yarış rastgele bir pistte, rastgele ayarlı rakiplerle koşulur ve hemen yanda oynar.</pre>
+    </section>
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div id="extras" class="extras"></div>
+      <div id="clock" class="clock">0:00.000</div>
+      <div id="drop-hint" class="drop-hint">Replay dosyasını buraya bırak</div>
+      <div id="race-wait" class="race-wait" hidden><b>Yarış sürüyor…</b><span id="race-wait-text">Botlar yeni bir pistte yarışıyor. Bitince burada izleyebilirsin.</span></div>
+      <div id="hud" class="hud hidden"></div>
+      <div id="results" class="results hidden"></div>
+    </div>
+    <aside>
+      <section>
+        <h2>Sıralama</h2>
+        <table id="standings"></table>
+      </section>
+      <section class="log-section">
+        <h2>Bot kaydı <span id="log-car" class="muted"></span></h2>
+        <pre id="log" class="log">Takip etmek ve stderr çıktısını görmek için sıralamadan bir arabaya tıkla.</pre>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <button id="play" title="Oynat / durdur (boşluk)">▶</button>
+    <button id="restart" title="Başa dön (Home)">⏮</button>
+    <input id="scrub" type="range" min="0" max="0" value="0" step="1">
+    <select id="speed" title="Oynatma hızı">
+      <option value="0.25">0.25×</option>
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+      <option value="8">8×</option>
+      <option value="16">16×</option>
+    </select>
+    <button id="fit" title="Bütün pisti göster (F)">Sığdır</button>
+    <span class="keys muted">boşluk oynat · ←/→ adım · +/− hız · 1–9 / L / Tab takip · Y yakın · Z/X yakınlaştır · F sığdır</span>
+  </footer>
+
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

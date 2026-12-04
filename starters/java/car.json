@@ -1,0 +1,5 @@
+{
+  "name": "java",
+  "look": { "body": "formula", "color": "#e76f00", "accent": "#5382a1", "pattern": "split" },
+  "setup": { "wing": 5, "gearing": 3.9, "boost": "hybrid", "batteryKJ": 740, "tyres": "medium", "body": "standard" }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@ram/garage",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ram/engine": "workspace:*",
+    "@ram/runner": "workspace:*"
+  },
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node serve.ts"
+  }
+}

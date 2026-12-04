@@ -1,0 +1,4 @@
+{
+  "extends": "../engine/tsconfig.json",
+  "include": ["serve.ts", "bot-api.ts"]
+}

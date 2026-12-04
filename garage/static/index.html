@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race Against Machine · Garaj</title>
+  <style>
+    :root {
+      --bg: #121519; --panel: #1b1f25; --line: #2d333b; --fg: #e8ebee; --muted: #9aa3ad; --soft: #242930;
+      --accent: #e5483f; --accent-fg: #fff; --kerb-b: #e8ebee; --ok: #4cc38a; --warn: #e0a040; --bad: #f2766d; --info: #7fb0f0;
+      --track: #2a2f36; --code-bg: #15181d;
+      --f-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+      --f-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --f-mono: ui-monospace, Menlo, Consolas, monospace;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; line-height: 1.5; padding: 0 16px 48px; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .kerb { height: 8px; background: repeating-linear-gradient(90deg, var(--accent) 0 24px, var(--kerb-b) 24px 48px); }
+    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; padding-top: 16px; }
+    h1 { font-family: var(--f-display); font-weight: 700; font-size: 32px; letter-spacing: .02em; text-transform: uppercase; margin: 0; line-height: 1; }
+    h1 small { display: block; font-family: var(--f-body); font-size: 12px; font-weight: 500; letter-spacing: .06em; color: var(--muted); margin-top: 6px; text-transform: none; }
+    h2 { font-family: var(--f-display); font-weight: 600; font-size: 19px; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+    p { margin: 0; }
+    .note { font-size: 12px; color: var(--muted); }
+    .mono { font-family: var(--f-mono); font-size: 12px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+    .btn { font: inherit; font-weight: 600; font-size: 14px; color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 4px; padding: 9px 18px; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); }
+    .save { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .status { font-size: 13px; }
+    .good { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .presets .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
+    .chip { font: inherit; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+    .chip:hover { border-color: var(--accent); }
+
+    .garage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .garage { grid-template-columns: 1fr; } .side { position: static !important; } }
+    .choices { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .choice { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .choice .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .choice .step { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+    .trade { font-size: 13px; color: var(--muted); }
+    .trade b { color: var(--fg); font-weight: 600; }
+    .slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+    .slider .name { font-weight: 600; font-size: 13px; }
+    .slider output { font-family: var(--f-mono); font-size: 13px; }
+    .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
+    .slider .ends { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: var(--muted); }
+    .live { font-size: 12px; font-family: var(--f-mono); color: var(--info); }
+    .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .part { font: inherit; text-align: left; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+    .part b { font-size: 13.5px; }
+    .part span { font-size: 12px; color: var(--muted); }
+    .part[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--panel); }
+    .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+    .seg button { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+    .fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .fields { grid-template-columns: 1fr 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field.wide { grid-column: span 2; }
+    label, .lbl { font-size: 12px; font-weight: 500; color: var(--muted); }
+    input[type="text"], input[type="number"], select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; width: 100%; }
+    input[type="color"] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 2px; }
+    details summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; font-size: 19px; letter-spacing: .04em; text-transform: uppercase; }
+    details[open] summary { margin-bottom: 12px; }
+
+    .side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 8px; min-width: 0; }
+    .preview { background: var(--track); border-radius: 6px; padding: 16px; display: grid; place-items: center; gap: 10px; position: relative; overflow: hidden; }
+    .preview::before, .preview::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--accent) 0 18px, var(--kerb-b) 18px 36px); opacity: .8; }
+    .preview::before { top: 0; } .preview::after { bottom: 0; }
+    .preview svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .car-tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+    .car-tags span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; background: rgba(0,0,0,.35); border-radius: 999px; padding: 2px 8px; }
+    .car-tags i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .flash { animation: pop .55s ease-out; transform-box: fill-box; transform-origin: center; }
+    @keyframes pop { 0% { transform: scale(1.14); filter: brightness(1.7); } 100% { transform: scale(1); filter: none; } }
+    @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+    .stat { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .stat:last-child { border-bottom: 0; }
+    .stat b { font-family: var(--f-mono); font-weight: 500; }
+    .stat em { font-style: normal; font-family: var(--f-mono); font-size: 11.5px; min-width: 60px; text-align: right; color: var(--muted); }
+
+    .two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    td.num { font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
+    td small { display: block; font-size: 11.5px; }
+    td b { display: block; }
+    td span { font-size: 12px; color: var(--muted); }
+    pre { margin: 0; font-family: var(--f-mono); font-size: 12px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 12px; overflow: auto; }
+    .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .checks li { font-size: 13px; padding: 7px 10px; border-radius: 4px; background: var(--bg); border-left: 3px solid var(--info); }
+    .checks li.error { border-left-color: var(--bad); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="kerb" aria-hidden="true"></div>
+    <header>
+      <h1>Garaj<small id="where"></small></h1>
+      <div class="save">
+        <span class="status" id="status" role="status"></span>
+        <button class="btn" id="save" type="button">car.json olarak kaydet</button>
+      </div>
+    </header>
+    <p class="note">Beş karar. Her biri arabayı bir konuda iyileştirir, başka bir konuda kötüleştirir. Kaydettiğin <span class="mono">car.json</span> bütün yarışlarda kullanılır. Sayılar tahmindir: gerçek süre botunun sürüşüne bağlı.</p>
+    <div class="presets" id="presets"></div>
+    <div class="garage">
+      <div class="choices" id="choices"></div>
+      <aside class="side">
+        <div class="preview" aria-label="Arabanın üstten görünüşü"><svg id="car-big" viewBox="-80 0 300 110"></svg><div class="car-tags" id="car-tags"></div></div>
+        <div class="panel">
+          <div class="row"><h2>Araç değerleri</h2><span class="note">Dengeli ayara göre</span></div>
+          <div id="stats"></div>
+        </div>
+      </aside>
+    </div>
+    <div class="panel" id="race-panel">
+      <div class="row"><h2>Hızlı yarış</h2><span class="note">Botun, rastgele ayarlı rakiplerle rastgele bir pistte, 2 tur</span></div>
+      <p class="note">Yarış sayfası yeni sekmede açılır ve ekrandaki ayarlarla yarışır, kaydetmen gerekmez. O sayfadan "Yeni yarış" ile tekrar tekrar yarıştırabilirsin. Rakipler başlangıç botları (python ve javascript), her yarışta farklı ayar ve renklerle.</p>
+      <div class="save">
+        <label for="rivals">Rakip sayısı</label>
+        <select id="rivals" style="width:auto"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        <button class="btn" id="race" type="button">Rastgele yarış başlat</button>
+        <span class="status" id="race-status" role="status"></span>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <div class="row"><h2>Tur tahminleri</h2><span class="note">Fark: Dengeli ayara göre</span></div>
+        <table>
+          <thead><tr><th>Örnek pist</th><th>Sıralama · 2 tur</th><th>Final · 3 tur</th></tr></thead>
+          <tbody id="laps"></tbody>
+        </table>
+        <ul class="checks" id="checks"></ul>
+      </div>
+      <div class="panel">
+        <h2>car.json</h2>
+        <pre id="json"></pre>
+        <p class="note">Botun bu ayarlardan çıkan sayıları <span class="mono">init</span> mesajındaki <span class="mono">constants</span> içinde alır.</p>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="garage.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "name": "go",
+  "look": { "body": "formula", "color": "#00add8", "accent": "#ffffff", "pattern": "split" },
+  "setup": { "wing": 5, "gearing": 3.9, "boost": "hybrid", "batteryKJ": 740, "tyres": "medium", "body": "standard" }
+}

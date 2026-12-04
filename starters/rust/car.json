@@ -1,0 +1,5 @@
+{
+  "name": "rust",
+  "look": { "body": "formula", "color": "#ce422b", "accent": "#f4e9d8", "pattern": "chevron" },
+  "setup": { "wing": 5, "gearing": 3.9, "boost": "hybrid", "batteryKJ": 740, "tyres": "medium", "body": "standard" }
+}

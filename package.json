@@ -1,0 +1,20 @@
+{
+  "name": "race-against-machine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "race": "node runner/src/cli.ts",
+    "test": "pnpm -r test",
+    "typecheck": "tsc -p engine && tsc -p runner && tsc -p viewer && tsc -p garage && tsc -p viewer/tsconfig.editor.json",
+    "replay": "node viewer/serve.ts",
+    "garage": "node garage/serve.ts",
+    "dev": "node viewer/serve.ts --bot"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
