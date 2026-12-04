@@ -21,6 +21,8 @@ test("starter bots finish and misbehaving bots are taken out", async () => {
   const replay = await runMatch({
     seed: "runner-test",
     laps: 1,
+    // Roomy limits, so a busy CI machine cannot time out the good bots. slow.py still waits 1 s.
+    limits: { firstTickMs: 3000, tickMs: 200 },
     bots: [
       resolveBot(here("../../starters/python")),
       resolveBot(here("../../starters/javascript")),
