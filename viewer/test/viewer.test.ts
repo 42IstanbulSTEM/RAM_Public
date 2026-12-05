@@ -17,7 +17,8 @@ const starter = (name: string) => resolveBot(fileURLToPath(new URL(`../../starte
 let replay: Replay;
 
 test("a race to look at", async () => {
-  replay = await runMatch({ seed: "viewer-test", laps: 2, bots: [starter("python"), starter("javascript")] });
+  // Roomy limits: this tests the viewer's maths, not how fast a busy CI machine is.
+  replay = await runMatch({ seed: "viewer-test", laps: 2, limits: { firstTickMs: 10_000, tickMs: 1_000 }, bots: [starter("python"), starter("javascript")] });
   assert.ok(replay.results.every((r) => r.status === "finished"));
 });
 
