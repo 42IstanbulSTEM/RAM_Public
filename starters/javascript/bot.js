@@ -46,6 +46,10 @@ for await (const line of createInterface({ input: process.stdin })) {
   // Boost works best at high speed: use it on straights.
   const boost = throttle > 0 && bend < 0.15 && speed > 25 && car.energy > 0 ? 1 : 0;
 
+  // Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+  const [tx, ty] = [target[0].toFixed(1), target[1].toFixed(1)];
+  console.error(`@ line ${car.x.toFixed(1)} ${car.y.toFixed(1)} ${tx} ${ty}; dot ${tx} ${ty}; say ${(speed * 3.6).toFixed(0)}/${(targetSpeed * 3.6).toFixed(0)} km/h`);
+
   process.stdout.write(`${throttle} ${steer.toFixed(4)} ${boost}\n`);
   if (msg.tick % 100 === 0) console.error(`tick ${msg.tick} speed ${speed.toFixed(1)}`);
 }

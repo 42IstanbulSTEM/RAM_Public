@@ -28,6 +28,10 @@ export interface MatchOptions {
 const MAX_LOG_LINES = 20000;
 const COOL_DOWN_TICKS = 100;
 const MAX_LOG_LINE_LENGTH = 500;
+const CRASH_GRACE_MS = 300;
+/** Debug drawings: stderr lines that start with "@" (RULES.md section 5). Kept apart from the logs. */
+const MAX_DRAW_LINES_PER_BOT = 40000;
+const MAX_DRAW_LINE_LENGTH = 2000;
 
 const round = (v: number, k: number) => Math.round(v * k) / k;
 
@@ -45,10 +49,12 @@ export async function runMatch(opts: MatchOptions): Promise<Replay> {
   });
 
   const logs: ReplayLog[] = [];
+  const draws: ReplayLog[] = [];
+  const drawCount = opts.bots.map(() => 0);
   const responseMs: number[][] = opts.bots.map(() => []);
   const startupMs: number[] = opts.bots.map(() => 0);
   const procs = opts.bots.map(
-    (spec, id) => new BotProcess(spec, (line) => opts.onLog?.(id, line)),
+    (spec, id) => new BotProcess(spec, (line) => { if (!line.startsWith("@")) opts.onLog?.(id, line); }),
   );
   const startedAt = performance.now();
   procs.forEach((p, id) => p.send(race.initMessage(id)));
@@ -70,7 +76,9 @@ export async function runMatch(opts: MatchOptions): Promise<Replay> {
   const collectLogs = (tick: number) => {
     procs.forEach((p, id) => {
       for (const line of p.takeStderr()) {
-        if (logs.length < MAX_LOG_LINES) logs.push([tick, id, line.slice(0, MAX_LOG_LINE_LENGTH)]);
+        if (line.startsWith("@")) {
+          if (drawCount[id]!++ < MAX_DRAW_LINES_PER_BOT) draws.push([tick, id, line.slice(1, MAX_DRAW_LINE_LENGTH).trim()]);
+        } else if (logs.length < MAX_LOG_LINES) logs.push([tick, id, line.slice(0, MAX_LOG_LINE_LENGTH)]);
       }
     });
   };
@@ -93,11 +101,16 @@ export async function runMatch(opts: MatchOptions): Promise<Replay> {
         ),
       );
 
+      // A bot that crashed can take longer than a tick to exit (Python printing its traceback):
+      // if it exits soon after missing the tick, it crashed rather than timed out.
+      const exited = await Promise.all(
+        active.map((c, k) => (replies[k]!.kind === "timeout" ? procs[c.id]!.exitedWithin(CRASH_GRACE_MS) : Promise.resolve(false))),
+      );
       const commands: ({ throttle: number; steer: number; boost: number } | null)[] = race.cars.map(() => null);
       active.forEach((c, k) => {
         const r = replies[k]!;
         let reason: DnfReason | null = null;
-        if (r.kind === "timeout") reason = "timeout";
+        if (r.kind === "timeout") reason = exited[k] ? "crashed" : "timeout";
         else if (r.kind === "closed") reason = "crashed";
         else {
           const cmd = parseCommand(r.line);
@@ -159,5 +172,6 @@ export async function runMatch(opts: MatchOptions): Promise<Replay> {
     extras,
     results: race.results(),
     logs,
+    draws,
   };
 }

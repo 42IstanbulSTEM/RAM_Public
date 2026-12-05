@@ -106,6 +106,10 @@ func main() {
 			boost = 1
 		}
 
+		// Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+		fmt.Fprintf(os.Stderr, "@ line %.1f %.1f %.1f %.1f; dot %.1f %.1f; say %.0f/%.0f km/h\n",
+			car.X, car.Y, target[0], target[1], target[0], target[1], speed*3.6, targetSpeed*3.6)
+
 		fmt.Fprintf(out, "%g %.4f %d\n", throttle, steer, boost)
 		out.Flush()
 		if msg.Tick%100 == 0 {

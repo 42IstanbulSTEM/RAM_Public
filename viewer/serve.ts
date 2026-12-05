@@ -12,14 +12,23 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { botApi } from "./bot-api.ts";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    port: { type: "string", default: "5173" },
-    "no-open": { type: "boolean", default: false },
-    bot: { type: "string" },
-  },
-});
+const HINT = "Make one by copying a starter:  cp -r starters/python mybot";
+const { values, positionals } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        port: { type: "string", default: "5173" },
+        "no-open": { type: "boolean", default: false },
+        bot: { type: "string" },
+      },
+    });
+  } catch {
+    // `pnpm dev` with no folder after it.
+    console.error(`Usage: pnpm dev <bot folder>\nExample: pnpm dev starters/python\n${HINT}`);
+    process.exit(1);
+  }
+})();
 
 const base = process.env.INIT_CWD ?? process.cwd();
 const target = resolve(base, positionals[0] ?? "out");
@@ -34,7 +43,7 @@ let bot: ReturnType<typeof botApi> | null = null;
 if (values.bot) {
   const botDir = resolve(base, values.bot);
   if (!existsSync(join(botDir, "bot.json"))) {
-    console.error(`Not a bot folder (no bot.json): ${botDir}`);
+    console.error(`Not a bot folder (no bot.json): ${botDir}\n${HINT}`);
     process.exit(1);
   }
   bot = botApi({ botDir, outDir: isFile ? dirname(target) : target, startersDir: fileURLToPath(new URL("../starters/", import.meta.url)) });

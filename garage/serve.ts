@@ -27,7 +27,7 @@ if (!positionals[0]) {
 }
 const botDir = resolve(base, positionals[0]);
 if (!existsSync(botDir) || !statSync(botDir).isDirectory() || !existsSync(join(botDir, "bot.json"))) {
-  console.error(`Not a bot folder (no bot.json): ${botDir}`);
+  console.error(`Not a bot folder (no bot.json): ${botDir}\nMake one by copying a starter:  cp -r starters/python mybot`);
   process.exit(1);
 }
 const carFile = join(botDir, "car.json");

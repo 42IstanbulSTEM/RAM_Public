@@ -199,12 +199,23 @@ function prepareBuild(spec: BotSpec) {
   mkdirSync(join(spec.cwd, ".ram"), { recursive: true });
 }
 
+/**
+ * Starts a freshly built bot once with no input, and lets it exit. The first start of a new
+ * program can be slow (macOS checks new programs, Java and cargo warm up), and that should not
+ * count against the bot's first tick in a race.
+ */
+function warmUp(spec: BotSpec) {
+  const [cmd, args, opts] = botCommand(spec.run, spec.cwd);
+  spawnSync(cmd, args, { ...opts, cwd: spec.cwd, input: "", stdio: ["pipe", "ignore", "ignore"], timeout: 15_000 });
+}
+
 export function buildBot(spec: BotSpec): void {
   if (!spec.build) return;
   prepareBuild(spec);
   const [cmd, args, opts] = shell(spec.build);
   const r = spawnSync(cmd, args, { ...opts, cwd: spec.cwd, stdio: "inherit" });
   if (r.status !== 0) throw new Error(`build failed for ${spec.name}: ${spec.build}`);
+  warmUp(spec);
 }
 
 /** Like buildBot, but returns the compiler's output instead of printing it. */
@@ -213,6 +224,7 @@ export function buildBotQuiet(spec: BotSpec): { ok: boolean; output: string } {
   prepareBuild(spec);
   const [cmd, args, opts] = shell(spec.build);
   const r = spawnSync(cmd, args, { ...opts, cwd: spec.cwd, encoding: "utf8", timeout: 120_000 });
+  if (r.status === 0) warmUp(spec);
   return { ok: r.status === 0, output: `${r.stdout ?? ""}${r.stderr ?? ""}`.slice(-20_000) };
 }
 
@@ -300,6 +312,22 @@ export class BotProcess {
       });
       clearTimeout(timer);
     }
+  }
+
+  /** True if the program exits within `ms`: a bot that crashed may miss a tick before it is gone. */
+  async exitedWithin(ms: number): Promise<boolean> {
+    const end = performance.now() + ms;
+    while (!this.closed) {
+      const left = end - performance.now();
+      if (left <= 0) return false;
+      let timer: NodeJS.Timeout | undefined;
+      await new Promise<void>((res) => {
+        this.waiter = res;
+        timer = setTimeout(res, Math.min(left, 20));
+      });
+      clearTimeout(timer);
+    }
+    return true;
   }
 
   takeStderr(): string[] {

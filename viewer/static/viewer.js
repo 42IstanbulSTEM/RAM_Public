@@ -1,5 +1,9 @@
 // Race Against Machine replay viewer. Plain JavaScript, no build step.
 
+import { drawScreen, drawWorld, hasDraws, indexDraws } from "./debugdraw.js";
+import { computeTelemetry, drawSpeedChart, drawSpeedTrace, lapTable, speedColor, speedPaths, statsLine } from "./telemetry.js";
+import { describe, drawGhost, gapToGhost, ghostAt, ghostCarId, sameTrack } from "./ghost.js";
+import { computeEvents, feedHtml, marksHtml, recentEvents } from "./events.js";
 import { THEMES, buildScenery, drawBarriers, drawDecor, drawGrid, drawGround, drawTrackWear, drawVerge, drawVignette, fillSurface } from "./scenery.js";
 
 const COLORS = [
@@ -53,9 +57,19 @@ let t = 0;
 let playing = false;
 let speed = 1;
 let follow = null;
-const cam = { x: 0, y: 0, scale: 1 };
+const cam = { x: 0, y: 0, scale: 1, rot: 0 };
+// Rotating camera (R): while following, the view turns so the car points up.
+let rotateCam = (() => { try { return localStorage.getItem("ram-rotate") === "on"; } catch { return false; } })();
 let lastFrameShown = -1;
 let resultsClosed = false;
+let replayList = [];
+let currentName = null;
+/** Another race on the same track, shown as a see-through car: { name, replay, tele }. */
+let ghost = null;
+// Speed trace: the followed car's path coloured by speed (H).
+let showTrace = false;
+// Bots' debug drawings (stderr lines starting with "@"): on unless turned off with D.
+let showDraws = (() => { try { return localStorage.getItem("ram-draws") !== "off"; } catch { return true; } })();
 
 // ---------- loading ----------
 
@@ -63,6 +77,7 @@ async function loadList(pick) {
   try {
     const res = await fetch("api/replays");
     const { first: newest, replays } = await res.json();
+    replayList = replays;
     // ?replay=name.json opens that replay (the garage links here after a race).
     const asked = pick ?? new URLSearchParams(location.search).get("replay");
     const first = asked && replays.some((r) => r.name === asked) ? asked : newest;
@@ -71,7 +86,7 @@ async function loadList(pick) {
     for (const r of replays) {
       const opt = document.createElement("option");
       opt.value = r.name;
-      opt.textContent = r.name;
+      opt.textContent = describe(r.name).label;
       sel.append(opt);
     }
     if (first) {
@@ -92,11 +107,38 @@ async function loadByName(name) {
   const res = await fetch(`api/replay?name=${encodeURIComponent(name)}`);
   if (!res.ok) return alert(`Could not load ${name}`);
   load(await res.json());
+  currentName = name;
+  // Ghost: the newest other race on the same track, if there is one.
+  const others = sameTrack(replayList, replay.seed, name);
+  const sel = $("ghost-select");
+  sel.hidden = others.length === 0;
+  sel.innerHTML = `<option value="">Hayalet: yok</option>` +
+    others.map((r) => `<option value="${escapeHtml(r.name)}">Hayalet: ${escapeHtml(describe(r.name).time)}</option>`).join("");
+  sel.value = others[0]?.name ?? "";
+  await setGhost(sel.value);
 }
+
+async function setGhost(name) {
+  ghost = null;
+  lastFrameShown = -1;
+  if (!name) return;
+  const res = await fetch(`api/replay?name=${encodeURIComponent(name)}`);
+  if (!res.ok) return;
+  const g = await res.json();
+  if (g.seed !== replay?.seed || !g.cars?.length) return;
+  ghost = { name, replay: g, tele: computeTelemetry(g) };
+}
+
+/** The car the ghost is compared with: the followed one, else car 0 (your bot in editor races). */
+const mainCar = () => follow ?? 0;
+const ghostId = () => ghostCarId(ghost.replay, replay.cars[mainCar()].name);
 
 function load(r) {
   if (r.version !== 1 || !r.frames || !r.track) return alert("Bu bir Race Against Machine replay dosyası değil.");
   replay = r;
+  ghost = null;
+  currentName = null;
+  $("ghost-select").hidden = true;
   geo = buildGeometry(r.track, r.constants?.KERB_WIDTH ?? 2);
   scenery = buildScenery(r, geo);
   t = 0;
@@ -112,7 +154,14 @@ function load(r) {
   replay.logsByCar = r.cars.map(() => []);
   for (const [tick, id, text] of r.logs) replay.logsByCar[id]?.push([tick, text]);
   replay.finishTimes = new Map(r.results.map((x) => [x.id, x]));
+  replay.drawIndex = indexDraws(r);
+  replay.tele = r.cars.length ? computeTelemetry(r) : null;
+  const km = replay.tele ? ` · ${(replay.tele.length / 1000).toFixed(2)} km` : "";
+  if (!r.preview) $("race-info").textContent = `pist ${r.seed}${km} · ${r.laps} tur · ${r.cars.length} araba`;
+  $("draws-btn").hidden = !hasDraws(replay.drawIndex);
   precomputeEffects(r);
+  replay.events = r.cars.length ? computeEvents(r, replay.tele, (f) => standings(f).map((x) => x.id), statusName) : [];
+  $("marks").innerHTML = marksHtml(replay.events, r.frames.length);
   fit();
   setPlaying(true);
 }
@@ -324,11 +373,26 @@ function drawMinimap() {
     ctx.arc(mx(c.x), my(c.y), car.id === follow ? 4.5 : 3, 0, Math.PI * 2);
     ctx.fill();
   }
-  // What the main view shows.
-  const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(w, h);
+  if (ghost && replay.cars.length) {
+    const g = ghostAt(ghost.replay, ghostId(), t);
+    if (g) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(mx(g.x), my(g.y), 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  // What the main view shows (turned with the camera).
   ctx.strokeStyle = "rgba(255,255,255,0.6)";
   ctx.lineWidth = 1;
-  ctx.strokeRect(mx(x0), my(y0), mx(x1) - mx(x0), my(y1) - my(y0));
+  ctx.beginPath();
+  [[0, 0], [w, 0], [w, h], [0, h]].forEach(([a, b], i) => {
+    const [x, y] = toWorld(a, b);
+    if (i) ctx.lineTo(mx(x), my(y)); else ctx.moveTo(mx(x), my(y));
+  });
+  ctx.closePath();
+  ctx.stroke();
 }
 
 // ---------- camera ----------
@@ -358,12 +422,14 @@ function fit() {
 
 function toScreen(x, y) {
   const [w, h] = viewSize();
-  return [(x - cam.x) * cam.scale + w / 2, h / 2 - (y - cam.y) * cam.scale];
+  const dx = x - cam.x, dy = y - cam.y, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  return [(dx * c - dy * s) * cam.scale + w / 2, h / 2 - (dx * s + dy * c) * cam.scale];
 }
 
 function toWorld(sx, sy) {
   const [w, h] = viewSize();
-  return [(sx - w / 2) / cam.scale + cam.x, (h / 2 - sy) / cam.scale + cam.y];
+  const rx = (sx - w / 2) / cam.scale, ry = (h / 2 - sy) / cam.scale, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  return [rx * c + ry * s + cam.x, -rx * s + ry * c + cam.y];
 }
 
 // ---------- cars ----------
@@ -418,18 +484,35 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (!replay) return;
 
+  let wantRot = 0;
   if (follow !== null) {
     const c = carAt(follow, t);
     cam.x = c.x;
     cam.y = c.y;
+    if (rotateCam) {
+      wantRot = Math.PI / 2 - c.heading;
+      // Look ahead: the car sits lower on the screen, showing more of the road in front.
+      const ahead = (viewSize()[1] * 0.14) / cam.scale;
+      cam.x += Math.cos(c.heading) * ahead;
+      cam.y += Math.sin(c.heading) * ahead;
+    }
   }
+  // Turn smoothly towards the wanted angle, the short way round.
+  const dr = Math.atan2(Math.sin(wantRot - cam.rot), Math.cos(wantRot - cam.rot));
+  cam.rot = Math.abs(dr) < 1e-3 ? wantRot : cam.rot + dr * 0.18;
   const [w, h] = viewSize();
   const s = cam.scale;
-  ctx.setTransform(s * dpr, 0, 0, -s * dpr, (w / 2 - cam.x * s) * dpr, (h / 2 + cam.y * s) * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(s, -s);
+  ctx.rotate(cam.rot);
+  ctx.translate(-cam.x, -cam.y);
   const px = 1 / s; // one screen pixel in meters
 
-  const [vx0, vy1] = toWorld(0, 0), [vx1, vy0] = toWorld(w, h);
-  drawGround(ctx, scenery, theme, [vx0, vy0, vx1, vy1], s);
+  // The ground under the whole screen: the box around its four (possibly turned) corners.
+  const corners = [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => toWorld(a, b));
+  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+  drawGround(ctx, scenery, theme, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], s);
   drawVerge(ctx, scenery, theme, s, geo);
   fillSurface(ctx, scenery, s, geo.trackBand, "asphalt", ASPHALT, "evenodd");
   drawTrackWear(ctx, scenery, geo);
@@ -459,6 +542,7 @@ function draw() {
 
   const frameIndex = Math.floor(t);
   drawEffectsBelow(frameIndex, px);
+  if (showTrace && replay.tele) drawSpeedTrace(ctx, speedPaths(replay.tele, replay, mainCar(), frameIndex), px);
   const cars = replay.cars.map((car) => ({ ...carAt(car.id, t), id: car.id, name: car.name }));
 
   // Trails.
@@ -480,9 +564,16 @@ function draw() {
 
   // Cars: drawn bigger than life when zoomed out, so they stay visible.
   const grow = Math.max(1, MIN_CAR_PX / (CAR_LENGTH * s));
+  if (ghost && replay.cars.length) {
+    const g = ghostAt(ghost.replay, ghostId(), t);
+    if (g) drawGhost(ctx, g, carColor(mainCar()), grow, px);
+  }
   const order = [...cars].sort((a, b) => (a.id === follow) - (b.id === follow));
   for (const car of order) drawCar(car, grow);
   drawSparks(px);
+  // Debug drawings: the followed car's, or everyone's.
+  const drawIds = showDraws ? (follow !== null ? [follow] : replay.cars.map((c) => c.id)) : [];
+  drawWorld(ctx, replay.drawIndex, drawIds, frameIndex, px);
 
   // Labels, in screen space.
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -510,6 +601,8 @@ function draw() {
     ctx.fillStyle = "#fff";
     ctx.fillText(label, lx + 2, ly);
   }
+  // Speech bubbles only for one car (followed, or car 0), or they pile up on each other.
+  drawScreen(ctx, replay.drawIndex, drawIds, frameIndex, toScreen, (id) => { const c = carAt(id, t); return toScreen(c.x, c.y); }, mainCar());
   drawVignette(ctx, w, h);
   drawMinimap();
 }
@@ -687,6 +780,13 @@ function updatePanels() {
 
   updateLog(frameIndex);
   updateHud(frameIndex);
+  updateTelemetry(frameIndex);
+  updateGhostGap(frameIndex);
+  if (showTrace && replay.tele) {
+    const tr = speedPaths(replay.tele, replay, mainCar(), frameIndex);
+    $("trace-legend").innerHTML = `<span>${Math.round(tr.vmin * 3.6)}</span><i style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(speedColor).join(",")})"></i><span>${Math.round(tr.vmax * 3.6)} km/sa</span> <b>${escapeHtml(replay.cars[mainCar()].name)}</b>`;
+  }
+  $("feed").innerHTML = feedHtml(recentEvents(replay.events, frameIndex), frameIndex, carColor, escapeHtml);
 
   const atEnd = frameIndex >= replay.frames.length - 1 && !replay.preview;
   if (!atEnd) resultsClosed = false;
@@ -727,6 +827,40 @@ function updateHud(frameIndex) {
     ${setup ? `<div class="hud-row muted">kanat ${setup.wing} · vites ${setup.gearing} · ${TYRE_NAMES[setup.tyres] ?? setup.tyres} lastik · ${BODY_NAMES[setup.body] ?? setup.body} gövde</div>` : ""}`;
 }
 
+function updateTelemetry(frameIndex) {
+  const box = $("tele");
+  box.hidden = follow === null || !replay.tele;
+  if (box.hidden) return;
+  $("tele-car").textContent = `· ${replay.cars[follow].name}`;
+  $("tele-laps").innerHTML = lapTable(replay.tele, follow, frameIndex);
+  $("tele-stats").innerHTML = statsLine(replay.tele, follow);
+  drawSpeedChart($("tele-chart"), replay.tele, replay, follow, frameIndex, carColor(follow), ghostLap(frameIndex));
+}
+
+/** The ghost's lap with the same number as the followed car's current lap, for the speed chart. */
+function ghostLap(frameIndex) {
+  if (!ghost || follow === null) return null;
+  const mine = [...replay.tele.cars[follow].laps].reverse().find((l) => l.start <= frameIndex);
+  if (!mine) return null;
+  const gid = ghostId();
+  const lap = ghost.tele.cars[gid]?.laps.find((l) => l.lap === mine.lap && l.end !== null);
+  return lap ? { start: lap.start, end: lap.end, progress: ghost.tele.cars[gid].progress, frames: ghost.replay.frames, id: gid } : null;
+}
+
+function updateGhostGap(frameIndex) {
+  const box = $("ghost-gap");
+  if (!ghost || !replay.tele) { box.hidden = true; return; }
+  const id = mainCar(), gid = ghostId();
+  const cp = replay.frames[frameIndex][id][F.CP];
+  const gap = gapToGhost(replay.tele.cars[id].cpFrame, ghost.tele.cars[gid].cpFrame, cp, replay.dt);
+  box.hidden = false;
+  box.className = "ghost-gap" + (gap === null ? "" : gap < 0 ? " ahead" : gap > 0 ? " behind" : "");
+  const who = escapeHtml(replay.cars[id].name);
+  box.innerHTML = gap === null
+    ? `<span class="muted">Hayalet</span> ${who}`
+    : `<span class="muted">Hayalete göre</span> <b>${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${Math.abs(gap).toFixed(2)} sn</b> <span class="muted">${who}</span>`;
+}
+
 function updateLog(frameIndex) {
   if (follow === null) return;
   $("log-car").textContent = `· ${replay.cars[follow].name}`;
@@ -753,14 +887,27 @@ function updateLog(frameIndex) {
 }
 
 function showResults() {
-  const rows = replay.results
+  const tele = replay.tele;
+  const last = replay.frames[replay.frames.length - 1];
+  const winner = replay.results.find((r) => r.position === 1);
+  const rows = [...replay.results].sort((a, b) => a.position - b.position)
     .map((r) => {
       const car = replay.cars[r.id];
-      const res = r.status === "finished" ? fmtTime(r.finishTime) : statusName(r.status);
-      return `<tr><td>${r.position}</td><td><span class="swatch" style="background:${carColor(r.id)}"></span>${escapeHtml(car.name)}</td><td style="text-align:right">${res}</td></tr>`;
+      const c = tele?.cars[r.id];
+      const res = r.status === "finished"
+        ? (r.position === 1 || !winner?.finishTime ? fmtTime(r.finishTime) : `+${(r.finishTime - winner.finishTime).toFixed(3)}`)
+        : `<span class="out-text">${statusName(r.status)}</span>`;
+      const lap = c && c.best.lap < Infinity ? `<span class="${tele.fastestLapCar === r.id ? "purple" : ""}">${c.best.lap.toFixed(2)}</span>` : "—";
+      const dmg = Math.round(field(last[r.id], F.DAMAGE) * 100);
+      return `<tr><td class="pos">${r.position}</td><td><span class="swatch" style="background:${carColor(r.id)}"></span>${escapeHtml(car.name)}</td>
+        <td class="num">${res}</td><td class="num">${lap}</td><td class="num">${c ? Math.round(c.top * 3.6) : "—"}</td><td class="num">${dmg}%</td></tr>`;
     })
     .join("");
-  $("results").innerHTML = `<h2>Sonuçlar</h2><table>${rows}</table><p class="muted">Kapatmak için tıkla</p>`;
+  const fl = tele && tele.fastestLapCar !== null
+    ? `<p class="fastest"><span class="purple">● En hızlı tur</span> ${escapeHtml(replay.cars[tele.fastestLapCar].name)} · ${tele.fastest.lap.toFixed(2)} sn</p>` : "";
+  $("results").innerHTML = `<h2>Sonuçlar</h2><table>
+    <thead><tr><th></th><th></th><th class="num">süre</th><th class="num">en iyi tur</th><th class="num">km/sa</th><th class="num">hasar</th></tr></thead>
+    <tbody>${rows}</tbody></table>${fl}<p class="muted">Kapatmak için tıkla</p>`;
 }
 
 // ---------- controls ----------
@@ -787,7 +934,44 @@ function setFollow(id) {
   lastFrameShown = -1;
 }
 
+function toggleRotate() {
+  rotateCam = !rotateCam;
+  $("rotate-btn").classList.toggle("on", rotateCam);
+  try { localStorage.setItem("ram-rotate", rotateCam ? "on" : "off"); } catch {}
+}
+
+function toggleTrace() {
+  showTrace = !showTrace;
+  $("trace-btn").classList.toggle("on", showTrace);
+  $("trace-legend").hidden = !showTrace;
+}
+
+function toggleDraws() {
+  showDraws = !showDraws;
+  $("draws-btn").classList.toggle("on", showDraws);
+  try { localStorage.setItem("ram-draws", showDraws ? "on" : "off"); } catch {}
+}
+
+function showHelp(on) {
+  $("help").hidden = !on;
+  if (on) $("help-close").focus();
+  try { localStorage.setItem("ram-help-seen", "1"); } catch {}
+}
+$("help-btn").onclick = () => showHelp(true);
+$("help-close").onclick = () => showHelp(false);
+$("help").onclick = (e) => { if (e.target === $("help")) showHelp(false); };
+document.addEventListener("keydown", (e) => {
+  if (!$("help").hidden && (e.key === "Escape" || e.key === "?")) { e.stopImmediatePropagation(); showHelp(false); }
+}, true);
+// First visit: show the help once.
+try { if (!localStorage.getItem("ram-help-seen")) showHelp(true); } catch {}
+
 $("play").onclick = () => setPlaying(!playing);
+$("draws-btn").onclick = toggleDraws;
+$("trace-btn").onclick = toggleTrace;
+$("rotate-btn").onclick = toggleRotate;
+$("rotate-btn").classList.toggle("on", rotateCam);
+$("draws-btn").classList.toggle("on", showDraws);
 $("restart").onclick = () => seek(0);
 $("fit").onclick = () => fit();
 $("results").onclick = () => {
@@ -797,6 +981,11 @@ $("results").onclick = () => {
 $("scrub").oninput = (e) => seek(Number(e.target.value));
 $("speed").onchange = (e) => (speed = Number(e.target.value));
 $("replay-select").onchange = (e) => loadByName(e.target.value);
+$("ghost-select").onchange = (e) => setGhost(e.target.value);
+$("marks").onclick = (e) => {
+  const m = e.target.closest(".mark");
+  if (m) seek(Number(m.dataset.frame) - 40); // a moment before, to see it happen
+};
 $("theme-select").innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">Arka plan: ${v}</option>`).join("");
 $("theme-select").value = theme;
 $("theme-select").onchange = (e) => {
@@ -864,6 +1053,14 @@ document.addEventListener("keydown", (e) => {
     cam.scale = Math.min(40, cam.scale * 1.4);
   } else if (e.key === "x" || e.key === "X") {
     cam.scale = Math.max(0.05, cam.scale / 1.4);
+  } else if (e.key === "?") {
+    showHelp(true);
+  } else if (e.key === "r" || e.key === "R") {
+    toggleRotate();
+  } else if (e.key === "h" || e.key === "H") {
+    toggleTrace();
+  } else if (e.key === "d" || e.key === "D") {
+    toggleDraws();
   } else if (e.key === "y" || e.key === "Y") {
     // Close-up on the followed car, or back to the normal follow distance.
     if (follow !== null) cam.scale = cam.scale >= CLOSE_SCALE ? FOLLOW_SCALE : CLOSE_SCALE;

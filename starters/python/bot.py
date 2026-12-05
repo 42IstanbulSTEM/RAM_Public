@@ -49,6 +49,10 @@ def main():
         # Boost works best at high speed: use it on straights.
         boost = 1 if throttle > 0 and bend < 0.15 and speed > 25 and car["energy"] > 0 else 0
 
+        # Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+        print(f"@ line {x:.1f} {y:.1f} {target[0]:.1f} {target[1]:.1f}; dot {target[0]:.1f} {target[1]:.1f}; "
+              f"say {speed * 3.6:.0f}/{target_speed * 3.6:.0f} km/h", file=sys.stderr)
+
         print(f"{throttle} {steer:.4f} {boost}", flush=True)
         print(f"tick {msg['tick']} speed {speed:.1f}", file=sys.stderr) if msg["tick"] % 100 == 0 else None
 

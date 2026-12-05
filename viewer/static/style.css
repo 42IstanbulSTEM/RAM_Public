@@ -116,6 +116,7 @@ main {
   top: 50%;
   transform: translate(-50%, -50%);
   min-width: 380px;
+  max-width: calc(100% - 24px);
   padding: 18px 22px;
   background: rgba(14, 17, 22, 0.94);
   border: 1px solid var(--line);
@@ -213,7 +214,11 @@ aside h2 {
 .race-wait.error b { color: #f2766d; }
 
 /* Code editor (pnpm dev <bot folder>), left of the race. */
-main.coding { grid-template-columns: minmax(360px, 40%) 1fr 300px; }
+main.coding { grid-template-columns: var(--code-w, 40%) 6px minmax(0, 1fr) 300px; }
+.splitter { cursor: col-resize; background: var(--line); }
+.splitter:hover, .splitter.dragging { background: #ffd54a; }
+.splitter[hidden] { display: none; }
+@media (max-width: 1800px) { footer .keys { display: none; } }
 #code { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); border-right: 1px solid var(--line); }
 #code[hidden] { display: none; }
 #code .code-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -230,3 +235,70 @@ main.coding { grid-template-columns: minmax(360px, 40%) 1fr 300px; }
 #code-out .ok { color: #56d364; }
 #code-out .you { color: #ffd54a; }
 #code .seed { width: 110px; font: 13px var(--mono); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.toggle-btn.on { border-color: #ffd54a; color: #ffd54a; }
+
+/* Telemetry (followed car): lap and sector times, speed along the lap. */
+.tele-section { border-top: 1px solid var(--line); }
+.tele-section[hidden] { display: none; }
+.laps-table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+.laps-table th { color: var(--muted); font-weight: 500; text-align: left; padding: 2px 4px; }
+.laps-table td { padding: 3px 4px; border-top: 1px solid var(--line); }
+.laps-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.laps-table .lap { font-weight: 700; }
+.purple { color: #c77dff; }
+.green { color: #4cd964; }
+#tele-chart { display: block; width: 100%; height: 110px; margin-top: 8px; background: rgba(0,0,0,.18); border-radius: 4px; }
+.tele-stats { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tele-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+.tele-empty { font-size: 12px; margin: 0; }
+.results .fastest { margin: 8px 0 0; font-size: 13px; }
+
+/* Ghost: the gap to an earlier race on the same track. */
+.ghost-gap { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(14,17,22,.85);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: 13px var(--mono); white-space: nowrap; }
+.ghost-gap[hidden] { display: none; }
+.ghost-gap.ahead b { color: #4cd964; }
+.ghost-gap.behind b { color: #ff6b5f; }
+#code-out .link { font: inherit; background: none; border: 0; padding: 0; color: #6cb6ff; text-decoration: underline; cursor: pointer; }
+#code-bench-score { font-size: 12px; }
+
+/* Help (?) */
+#help-btn { width: 32px; padding-inline: 0; font-weight: 700; }
+.help { position: fixed; inset: 0; z-index: 50; background: rgba(5,7,10,.72); display: grid; place-items: center; padding: 16px; }
+.help[hidden] { display: none; }
+.help-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 26px;
+  width: min(980px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.help-card h2 { margin: 0 0 14px; font-size: 20px; }
+.help-card h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.help-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 860px) { .help-cols { grid-template-columns: minmax(0, 1fr); } }
+.help dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin: 0 0 14px; font-size: 13px; }
+.help dt { font: 12px var(--mono); color: #ffd54a; white-space: nowrap; }
+.help dd { margin: 0; }
+.help ul { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 8px; }
+.help p { font-size: 13px; margin: 0; }
+.help code { font: 12px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+.help-close { position: absolute; top: 10px; right: 10px; width: 32px; font-size: 18px; padding: 2px 0; }
+.bad-text { color: #ff6b5f; }
+.results th { font-weight: 500; color: var(--muted); font-size: 11px; padding: 0 8px 4px; }
+.results .num { text-align: right; font-variant-numeric: tabular-nums; }
+.results .pos { color: var(--muted); }
+.out-text { color: #ff6b5f; }
+.results td, .results th { white-space: nowrap; }
+
+/* Race events: feed on the track, marks on the timeline. */
+.feed { position: absolute; left: 12px; top: 56px; display: grid; gap: 4px; pointer-events: none; max-width: min(420px, 60%); }
+.feed .ev { display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,.82); border-radius: 5px; padding: 4px 9px; font-size: 12.5px; }
+.feed .ev b { width: 14px; text-align: center; }
+.feed .ev i { width: 4px; height: 14px; border-radius: 2px; flex: none; }
+.feed .ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scrub-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+.scrub-wrap #scrub { width: 100%; }
+.marks { position: absolute; left: 8px; right: 8px; top: -7px; height: 6px; pointer-events: none; }
+.marks .mark { position: absolute; width: 4px; height: 8px; padding: 0; border: 0; border-radius: 1px; transform: translateX(-2px); cursor: pointer; pointer-events: auto; opacity: .85; }
+.marks .mark.pass { height: 5px; top: 3px; opacity: .5; }
+.marks .mark:hover { opacity: 1; transform: translateX(-2px) scaleY(1.4); }
+.trace-legend { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,.85);
+  border-radius: 6px; padding: 5px 10px; font: 12px var(--mono); }
+.trace-legend[hidden] { display: none; }
+.trace-legend i { width: 90px; height: 8px; border-radius: 4px; }

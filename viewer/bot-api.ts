@@ -2,10 +2,10 @@
 // list, read and save the bot's files, and run a quick race with it.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join, relative, resolve, sep } from "node:path";
 import { CONSTANTS, generateTrack } from "@ram/engine";
-import { quickRace } from "@ram/runner";
+import { benchHistory, quickRace, runBench, type BenchResult } from "@ram/runner";
 
 // Files the editor may open: text files in the bot folder, not build output or dependencies.
 const SKIP_DIRS = new Set(["node_modules", "target", "build", "dist", "bin", "obj", "__pycache__", "venv", ".venv"]);
@@ -52,6 +52,14 @@ export function botApi(o: { botDir: string; outDir: string; startersDir: string 
   }
 
   let racing = false;
+  let bench: { running: boolean; done: number; total: number; result: BenchResult | null; error: string | null } | null = null;
+
+  // Races from the editor, kept in out/history/runs.json, to compare a race with the last one on that track.
+  // (Not in out/ itself: everything there is listed as a replay.)
+  interface Run { at: string; bot: string; seed: string; rivals: number; replay: string; position: number; status: string; time: number | null }
+  const runsFile = join(outDir, "history", "runs.json");
+  const allRuns = (): Run[] => (existsSync(runsFile) ? (JSON.parse(readFileSync(runsFile, "utf8")) as Run[]) : []);
+  const myRuns = () => allRuns().filter((r) => r.bot === botDir);
 
   /** Handles /api/bot*; returns false for any other request. */
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
@@ -95,10 +103,35 @@ export function botApi(o: { botDir: string; outDir: string; startersDir: string 
         racing = true;
         try {
           const rivals = Math.max(0, Math.min(5, Math.round(body.rivals ?? 3)));
-          return json(200, await quickRace({ botDir, startersDir, outDir, rivals, seed: body.seed || undefined }));
+          const r = await quickRace({ botDir, startersDir, outDir, rivals, seed: body.seed || undefined });
+          if (!r.ok) return json(200, r);
+          const me = r.results!.find((x) => x.you)!;
+          const previous = myRuns().filter((x) => x.seed === r.seed).at(-1) ?? null;
+          const best = myRuns().filter((x) => x.seed === r.seed && x.time !== null).sort((a, b) => a.time! - b.time!)[0] ?? null;
+          const run: Run = { at: new Date().toISOString(), bot: botDir, seed: r.seed!, rivals, replay: r.replay!, position: me.position, status: me.status, time: me.finishTime };
+          mkdirSync(join(outDir, "history"), { recursive: true });
+          writeFileSync(runsFile, JSON.stringify([...allRuns(), run].slice(-500), null, 1));
+          return json(200, { ...r, previous, best });
         } finally {
           racing = false;
         }
+      }
+      if (url.pathname === "/api/bot/runs" && req.method === "GET") {
+        return json(200, { runs: myRuns().slice(-30).reverse() });
+      }
+      if (url.pathname === "/api/bot/bench" && req.method === "POST") {
+        if (bench?.running) return json(409, { error: "Antrenman zaten sürüyor." });
+        const b = { running: true, done: 0, total: 10, result: null as BenchResult | null, error: null as string | null };
+        bench = b;
+        runBench({ botDir, startersDir, outDir, onProgress: (p) => { b.done = p.done; b.total = p.total; } })
+          .then((r) => { b.result = r; })
+          .catch((e) => { b.error = (e as Error).message; })
+          .finally(() => { b.running = false; });
+        return json(200, { ok: true });
+      }
+      if (url.pathname === "/api/bot/bench" && req.method === "GET") {
+        const history = benchHistory(outDir, botDir).filter((r) => r.ok);
+        return json(200, { ...(bench ?? { running: false, done: 0, total: 10, result: null, error: null }), history: history.slice(-20) });
       }
       return json(404, { error: "not found" });
     } catch (e) {

@@ -64,7 +64,12 @@ export async function quickRace(o: QuickRaceOptions): Promise<QuickRaceResult> {
   const seed = o.seed || Math.random().toString(36).slice(2, 8);
   const replay = await runMatch({ bots: [me, ...others], seed, laps: o.laps ?? 2 });
   mkdirSync(o.outDir, { recursive: true });
-  const file = `garaj-${seed}.json`;
+  // run-<track>-<date>-<time>.json: one file per race, so earlier races on the same track stay
+  // (the viewer shows them as ghosts).
+  const now = new Date();
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
+  const file = `run-${seed}-${stamp}.json`;
   writeFileSync(join(o.outDir, file), JSON.stringify(replay));
   return {
     ok: true,

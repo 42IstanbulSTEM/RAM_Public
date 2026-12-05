@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node serve.ts"
+    "start": "node serve.ts",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

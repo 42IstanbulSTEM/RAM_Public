@@ -69,6 +69,10 @@ int main() {
         // Boost works best at high speed: use it on straights.
         int boost = throttle > 0 && bend < 0.15 && speed > 25 && (*car)["energy"].num > 0 ? 1 : 0;
 
+        // Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+        std::fprintf(stderr, "@ line %.1f %.1f %.1f %.1f; dot %.1f %.1f; say %.0f/%.0f km/h\n",
+                     x, y, target.x, target.y, target.x, target.y, speed * 3.6, targetSpeed * 3.6);
+
         std::printf("%g %.4f %d\n", throttle, steer, boost);
         std::fflush(stdout);
         int tick = (int)msg["tick"].num;

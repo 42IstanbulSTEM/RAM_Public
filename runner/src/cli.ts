@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { buildBot, resolveBot } from "./bot.ts";
 import { DEFAULT_LIMITS, NO_LIMITS, runMatch } from "./match.ts";
+import { lapTimes } from "./laps.ts";
 
 const HELP = `Race Against Machine: run a local race.
 
@@ -91,14 +92,19 @@ const out = resolve(base, values.out ?? `out/replay-${seed}.json`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(replay));
 
+const lapList = lapTimes(replay);
+const fastest = Math.min(...lapList.flat());
 console.log("");
-console.log("Pos  Car                   Result        Checkpoints  Startup ms  Avg ms  Max ms");
+console.log("Pos  Car                   Result        Best lap   Checkpoints  Startup ms  Avg ms  Max ms");
 for (const r of replay.results) {
   const car = replay.cars[r.id]!;
   const result = r.status === "finished" ? `${r.finishTime!.toFixed(3)} s` : r.status.toUpperCase();
+  const best = lapList[r.id]!.length ? Math.min(...lapList[r.id]!) : null;
+  // A star marks the fastest lap of the race.
+  const lap = best === null ? "-" : `${best.toFixed(2)} s${best === fastest && replay.cars.length > 1 ? "*" : ""}`;
   console.log(
-    `${String(r.position).padEnd(5)}${car.name.padEnd(22)}${result.padEnd(14)}${String(r.checkpointsPassed).padEnd(13)}${car.startupMs.toFixed(1).padStart(10)}  ${car.avgMs.toFixed(2).padStart(6)}  ${car.maxMs.toFixed(2).padStart(6)}`,
+    `${String(r.position).padEnd(5)}${car.name.padEnd(22)}${result.padEnd(14)}${lap.padEnd(11)}${String(r.checkpointsPassed).padEnd(13)}${car.startupMs.toFixed(1).padStart(10)}  ${car.avgMs.toFixed(2).padStart(6)}  ${car.maxMs.toFixed(2).padStart(6)}`,
   );
 }
 console.log(`\nReplay: ${out}`);
-console.log("Watch it: pnpm replay");
+console.log("Watch it: pnpm replay   (or edit and race in the browser: pnpm dev <bot folder>)");

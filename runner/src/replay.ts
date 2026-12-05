@@ -34,4 +34,6 @@ export interface Replay {
   extras: (Record<string, unknown> | null)[];
   results: CarResult[];
   logs: ReplayLog[];
+  /** Debug drawings: [tick, carId, commands], from stderr lines that start with "@". Older replays have none. */
+  draws?: ReplayLog[];
 }

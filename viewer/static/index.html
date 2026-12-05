@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Race Against Machine · Replay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171c'/%3E%3Cpath d='M2 11h3v3H2zM8 11h3v3H8zM5 2h3v3H5zM11 2h3v3h-3z' fill='%23e5483f'/%3E%3Cpath d='M5 11h3v3H5zM11 11h3v3h-3zM2 2h3v3H2zM8 2h3v3H8z' fill='%23f2f2f2'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23ffd54a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,8 +21,55 @@
     <button id="code-toggle" title="Kod editörünü aç / kapat" hidden>Kod</button>
     <select id="theme-select" title="Arka plan"></select>
     <select id="replay-select" title="Replay dosyaları"></select>
+    <select id="ghost-select" title="Aynı pistteki başka bir yarışı hayalet olarak göster" hidden></select>
     <label class="file-btn" title="Replay dosyası aç">Aç…<input id="file-input" type="file" accept=".json"></label>
+    <button id="help-btn" title="Yardım (?)" aria-label="Yardım">?</button>
   </header>
+
+  <div id="help" class="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-card">
+      <button class="help-close" id="help-close" aria-label="Kapat">×</button>
+      <h2 id="help-title">Nasıl kullanılır</h2>
+      <div class="help-cols">
+        <section>
+          <h3>Klavye</h3>
+          <dl>
+            <dt>boşluk</dt><dd>oynat / durdur</dd>
+            <dt>← →</dt><dd>bir tick geri / ileri (Shift ile 1 saniye)</dd>
+            <dt>+ −</dt><dd>oynatma hızı</dd>
+            <dt>1–9</dt><dd>o sıradaki arabayı takip et</dd>
+            <dt>L · Tab</dt><dd>lideri takip et · sıradaki araba</dd>
+            <dt>Y</dt><dd>takip edilen arabaya yakın plan</dd>
+            <dt>Z X</dt><dd>yakınlaştır · uzaklaştır</dd>
+            <dt>R</dt><dd>dönen kamera: takip edilen araba hep yukarı bakar</dd>
+            <dt>H</dt><dd>hız izi: yol hıza göre renkli</dd>
+            <dt>D</dt><dd>botların çizimlerini göster / gizle</dd>
+            <dt>F · Esc</dt><dd>bütün pisti göster</dd>
+            <dt>?</dt><dd>bu yardım</dd>
+          </dl>
+        </section>
+        <section>
+          <h3>Ekranda</h3>
+          <ul>
+            <li><b>Telemetri</b>: bir arabayı takip edince sağda tur ve sektör süreleri, turdaki hız grafiği. <span class="purple">Mor</span> yarışın en hızlısı, <span class="green">yeşil</span> arabanın kendi en iyisi.</li>
+            <li><b>Hayalet</b>: aynı pistteki önceki yarışın kesikli çizgili, yarı saydam araba. Üstte ona göre farkın: <span class="green">−</span> öndesin, <span class="bad-text">+</span> geridesin.</li>
+            <li><b>Çizimler</b>: botun stderr'e <code>@</code> ile başlayan satır yazarsa pistte çizilir:<br><code>@ line x1 y1 x2 y2 red; dot x y; circle x y r; text x y yazı; say yazı</code></li>
+          </ul>
+        </section>
+        <section>
+          <h3>Komutlar</h3>
+          <dl>
+            <dt>pnpm dev mybot</dt><dd>bu sayfa, kod editörüyle</dd>
+            <dt>pnpm race mybot</dt><dd>terminalden bir yarış</dd>
+            <dt>pnpm bench mybot</dt><dd>10 antrenman pistinde puan</dd>
+            <dt>pnpm garage mybot</dt><dd>araba ayarı (car.json)</dd>
+          </dl>
+          <h3>Puanlama</h3>
+          <p>Sıralama: botun tek başına 10 <b>gizli</b> pistte 2 tur. Pist puanı 100 × en hızlı süre ÷ senin süren, bitiremediğin pist 0. İlk 8 finale kalır: 3 ayak, çarpışmalı. Ayrıntılar <code>RULES.md</code>'de.</p>
+        </section>
+      </div>
+    </div>
+  </div>
 
   <main>
     <section id="code" hidden>
@@ -46,13 +94,21 @@
         <button id="code-race" class="race-btn" title="Kaydeder, derler, yarışı koşturur ve oynatır (Ctrl+Enter / ⌘Enter)">Derle ve yarıştır</button>
         <span id="code-runs" class="muted"></span>
       </div>
+      <div class="code-bar">
+        <button id="code-bench" title="Botunu tek başına 10 antrenman pistinde koştur, sıralama turları gibi puanla (başlangıç botu = 100)">Antrenman: 10 pist</button>
+        <span id="code-bench-score" class="muted"></span>
+      </div>
       <div id="code-editor"></div>
       <pre id="code-out" class="muted">Botunu düzenle, "Derle ve yarıştır"a bas. Yeni yarış rastgele bir pistte, rastgele ayarlı rakiplerle koşulur ve hemen yanda oynar.</pre>
     </section>
+    <div id="splitter" class="splitter" hidden title="Sürükleyerek editörü genişlet / daralt" role="separator" aria-orientation="vertical"></div>
     <div id="stage">
       <canvas id="canvas"></canvas>
       <div id="extras" class="extras"></div>
       <div id="clock" class="clock">0:00.000</div>
+      <div id="ghost-gap" class="ghost-gap" hidden></div>
+      <div id="feed" class="feed" aria-live="polite"></div>
+      <div id="trace-legend" class="trace-legend" hidden></div>
       <div id="drop-hint" class="drop-hint">Replay dosyasını buraya bırak</div>
       <div id="race-wait" class="race-wait" hidden><b>Yarış sürüyor…</b><span id="race-wait-text">Botlar yeni bir pistte yarışıyor. Bitince burada izleyebilirsin.</span></div>
       <div id="hud" class="hud hidden"></div>
@@ -62,6 +118,12 @@
       <section>
         <h2>Sıralama</h2>
         <table id="standings"></table>
+      </section>
+      <section id="tele" class="tele-section" hidden>
+        <h2>Telemetri <span id="tele-car" class="muted"></span></h2>
+        <div id="tele-laps"></div>
+        <canvas id="tele-chart" aria-label="Turdaki hız grafiği"></canvas>
+        <div id="tele-stats"></div>
       </section>
       <section class="log-section">
         <h2>Bot kaydı <span id="log-car" class="muted"></span></h2>
@@ -73,7 +135,10 @@
   <footer>
     <button id="play" title="Oynat / durdur (boşluk)">▶</button>
     <button id="restart" title="Başa dön (Home)">⏮</button>
-    <input id="scrub" type="range" min="0" max="0" value="0" step="1">
+    <div class="scrub-wrap">
+      <input id="scrub" type="range" min="0" max="0" value="0" step="1">
+      <div id="marks" class="marks"></div>
+    </div>
     <select id="speed" title="Oynatma hızı">
       <option value="0.25">0.25×</option>
       <option value="0.5">0.5×</option>
@@ -84,7 +149,10 @@
       <option value="16">16×</option>
     </select>
     <button id="fit" title="Bütün pisti göster (F)">Sığdır</button>
-    <span class="keys muted">boşluk oynat · ←/→ adım · +/− hız · 1–9 / L / Tab takip · Y yakın · Z/X yakınlaştır · F sığdır</span>
+    <button id="rotate-btn" class="toggle-btn" title="Takip ederken kamera arabayla dönsün, araba hep yukarı baksın (R)">Dönen kamera</button>
+    <button id="trace-btn" class="toggle-btn" title="Takip edilen arabanın yolunu hıza göre renklendir: mavi yavaş, kırmızı hızlı (H)">Hız izi</button>
+    <button id="draws-btn" class="toggle-btn" title="Botların hata ayıklama çizimlerini göster / gizle (D)" hidden>Çizimler</button>
+    <span class="keys muted">boşluk oynat · ←/→ adım · +/− hız · 1–9 / L / Tab takip · Y yakın · Z/X yakınlaştır · R dönen kamera · H hız izi · D çizimler · F sığdır</span>
   </footer>
 
   <script type="module" src="viewer.js"></script>

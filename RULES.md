@@ -507,6 +507,24 @@ Sent every tick. **Answer every one.**
 ...
 ```
 
+### Debug drawing
+
+Anything your bot writes to **stderr** is saved in the replay and shown in the viewer's log.
+A stderr line that starts with `@` is a **drawing** instead: the viewer draws it on the track
+at that tick, until your bot draws again (at most 10 ticks). Separate shapes with `;`:
+
+```
+@ line x1 y1 x2 y2 [color]; dot x y [color]; circle x y r [color]; text x y words; say words
+```
+
+- Coordinates are world metres, like the positions in the tick message.
+- `color` is optional: a name (`red`) or a hex colour (`#4cc3ff`). The default is yellow.
+- `text` writes words at a point on the track; `say` shows words in a bubble next to your car.
+- Example: `@ line 10 20 35 22; dot 35 22 red; say braking for turn 3`
+
+Use it to see what your bot is thinking: the point it steers at, the line it plans, where it
+wants to brake. Drawings never affect the race. Press D in the viewer to hide them.
+
 ### Time limits
 
 | | Limit |
@@ -515,7 +533,8 @@ Sent every tick. **Answer every one.**
 | Every other tick | 20 ms |
 
 If your bot answers too late, sends something that isn't two or three numbers, or exits,
-its car is **out of the race (DNF)** and is removed from the track.
+its car is **out of the race (DNF)** and is removed from the track. A bot that misses a tick and
+then exits within 0.3 s is counted as **crashed**, not timed out, so its error is easy to find.
 
 ## 6. Scoring
 

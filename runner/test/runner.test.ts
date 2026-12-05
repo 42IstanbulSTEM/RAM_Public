@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { parseCommand, resolveBot, runMatch, splitCommand } from "../src/index.ts";
+import { lapTimes, parseCommand, resolveBot, runMatch, splitCommand } from "../src/index.ts";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // noflush relies on Python buffering; run it without -u.
@@ -30,6 +30,7 @@ test("starter bots finish and misbehaving bots are taken out", async () => {
       resolveBot(here("./bots/garbage.py")),
       resolveBot(here("./bots/crash.py")),
       noflush,
+      resolveBot(here("./bots/latecrash.py")),
     ],
   });
   const status = Object.fromEntries(replay.results.map((r) => [replay.cars[r.id]!.name, r.status]));
@@ -40,9 +41,13 @@ test("starter bots finish and misbehaving bots are taken out", async () => {
     garbage: "invalid",
     crash: "crashed",
     noflush: "timeout",
+    latecrash: "crashed",
   });
   assert.equal(replay.frames.length, replay.extras.length + 1);
   assert.ok(replay.logs.some(([, id, text]) => id === 0 && text.startsWith("tick 0 speed")));
+  // Debug drawings ("@" lines) go to draws, not to the logs.
+  assert.ok(replay.draws!.some(([, id, text]) => id === 0 && text.startsWith("line ")));
+  assert.ok(!replay.logs.some(([, , text]) => text.startsWith("@")));
 });
 
 test("car.json sets the name, look and setup, and bad files are rejected with every problem", async () => {
@@ -78,4 +83,13 @@ test("splits simple commands, leaves shell syntax to the shell", () => {
   assert.deepEqual(splitCommand("./.ram/bot.exe"), ["./.ram/bot.exe"]);
   assert.equal(splitCommand("cd src && node bot.js"), null);
   assert.equal(splitCommand("node bot.js > log.txt"), null);
+});
+
+test("lap times add up to about the finish time", async () => {
+  const replay = await runMatch({ seed: "laps-test", laps: 2, bots: [resolveBot(here("../../starters/python"))] });
+  const [laps] = lapTimes(replay);
+  assert.equal(laps!.length, 2);
+  const total = laps!.reduce((a, b) => a + b, 0);
+  // The finish time also counts the run-up from the grid to the start line.
+  assert.ok(total <= replay.results[0]!.finishTime! + 0.1 && total > replay.results[0]!.finishTime! - 5);
 });

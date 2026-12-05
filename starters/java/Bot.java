@@ -65,6 +65,10 @@ public class Bot {
             // Boost works best at high speed: use it on straights.
             int boost = throttle > 0 && bend < 0.15 && speed > 25 && car.get("energy").num > 0 ? 1 : 0;
 
+            // Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+            System.err.printf(java.util.Locale.ROOT, "@ line %.1f %.1f %.1f %.1f; dot %.1f %.1f; say %.0f/%.0f km/h%n",
+                    x, y, target[0], target[1], target[0], target[1], speed * 3.6, targetSpeed * 3.6);
+
             System.out.println(throttle + " " + String.format(java.util.Locale.ROOT, "%.4f", steer) + " " + boost);
             System.out.flush();
             int tick = (int) msg.get("tick").num;

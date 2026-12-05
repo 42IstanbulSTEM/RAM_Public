@@ -83,6 +83,12 @@ fn main() {
         // Boost works best at high speed: use it on straights.
         let boost = if throttle > 0.0 && bend < 0.15 && speed > 25.0 && car.energy > 0.0 { 1 } else { 0 };
 
+        // Debug drawing for the viewer (stderr lines starting with "@"): where we steer, and the speed plan.
+        eprintln!(
+            "@ line {:.1} {:.1} {:.1} {:.1}; dot {:.1} {:.1}; say {:.0}/{:.0} km/h",
+            car.x, car.y, target[0], target[1], target[0], target[1], speed * 3.6, target_speed * 3.6
+        );
+
         writeln!(out, "{} {:.4} {}", throttle, steer, boost).unwrap();
         out.flush().unwrap();
         if msg.tick % 100 == 0 {

@@ -30,7 +30,16 @@ pnpm replay
 
 This opens the replay viewer in your browser. Pick any replay from the list, click a car to
 follow it and read its log, scrub through the race, and change the playback speed.
-The background menu at the top switches between grass, city, sea and desert.
+Press **?** in the viewer for all the keys. What it shows:
+
+- **Telemetry** for the car you follow: lap and sector times (purple: fastest in the race,
+  green: that car's own best) and its speed along the lap.
+- **Race events**: overtakes, hard hits, cars out and fastest laps, in a feed and as marks on
+  the timeline; click a mark to jump there.
+- **Speed trace** (H): the followed car's path coloured by speed, blue slow to red fast.
+- **Rotating camera** (R): the view turns with the followed car.
+- **Debug drawings** (D) your bot writes to stderr, see "Running races" below.
+- A **background** menu: grass, city, sea or desert.
 
 ## Edit and race in the browser
 
@@ -42,9 +51,15 @@ This opens the replay viewer with a code editor beside it. Edit your bot's files
 a file from your computer), then press **Derle ve yarıştır** (Ctrl+Enter / Cmd+Enter). It saves,
 builds, races your bot on a random track against starter bots with random car setups, and plays
 the race straight away. Saving (Ctrl+S / Cmd+S) only writes the file.
-**Yeni pist** makes a random track and shows it; races run on the track in the box (empty means
-a new track every race), so after a code change you can race again on the same track. You can also keep using
-your own editor: the browser shows the files as they are on disk.
+
+- **Yeni pist** makes a random track and shows it. Races run on the track in the box (empty
+  means a new track every race), so after a code change you can race again on the same track.
+- An earlier race on the same track shows as a see-through **ghost** car, with the gap to it,
+  and the editor tells you how much faster or slower you were than last time.
+- **Antrenman: 10 pist** runs the training benchmark (see "Running races").
+- If your bot crashes or fails to build, the editor jumps to the line in the error.
+
+You can also keep using your own editor: the browser shows the files as they are on disk.
 
 ## Your bot
 
@@ -82,8 +97,21 @@ pnpm race mybot --no-limits                # no time limits, for debugging
 pnpm race --help
 ```
 
+To see how your bot does over many tracks, run the training benchmark:
+
+```sh
+pnpm bench mybot
+```
+
+It races your bot alone on 10 training tracks, 2 laps each, and scores it like qualifying
+(RULES.md section 6), with the starter bot as 100 on every track. It also shows how the score
+changed since the last time you ran it. The editor (`pnpm dev mybot`) has the same button.
+
 Anything your bot writes to **stderr** is shown while it runs and saved in the replay.
 Never write debug output to stdout: that's where your answers go.
+A stderr line that starts with `@` draws on the track in the viewer, for example
+`@ line 10 20 35 22; dot 35 22 red; say braking`: the starters draw where they steer.
+The shapes are in [RULES.md](RULES.md), section 5.
 
 ## Checking your physics
 

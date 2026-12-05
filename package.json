@@ -8,7 +8,8 @@
     "typecheck": "tsc -p engine && tsc -p runner && tsc -p viewer && tsc -p garage && tsc -p viewer/tsconfig.editor.json",
     "replay": "node viewer/serve.ts",
     "garage": "node garage/serve.ts",
-    "dev": "node viewer/serve.ts --bot"
+    "dev": "node viewer/serve.ts --bot",
+    "bench": "node runner/src/bench-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
