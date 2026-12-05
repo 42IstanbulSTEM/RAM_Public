@@ -30,12 +30,12 @@ It all runs on macOS, Linux and Windows.
 ### 2. Get the kit
 
 ```sh
-git clone https://github.com/42IstanbulSTEM/RAM_Public.git
-cd RAM_Public
+git clone https://github.com/42IstanbulSTEM/RaceAgainstMachine.git
+cd RaceAgainstMachine
 npm install
 ```
 
-Run every command below in this `RAM_Public` folder.
+Run every command below in this `RaceAgainstMachine` folder.
 
 ### 3. Watch a race
 
@@ -103,7 +103,7 @@ git commit -m "brake later"
 git push
 ```
 
-- Around halfway, the organizers announce a **rule change**. Run `git pull` in the `RAM_Public`
+- Around halfway, the organizers announce a **rule change**. Run `git pull` in the `RaceAgainstMachine`
   folder to get it, then update your bot.
 - At **code freeze**, we take the latest commit in your repository. Later pushes don't count.
 - Then your bot races alone on 10 secret tracks (qualifying), and the best 8 race each other
