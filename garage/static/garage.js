@@ -27,6 +27,7 @@ const TYRES = {
   soft: ["Yumuşak", "En çok tutuş. Yaklaşık 5 km sonra biter."],
   medium: ["Orta", "Arada. Yaklaşık 8 km."],
   hard: ["Sert", "Biraz daha az tutuş. Yaklaşık 14 km dayanır."],
+  wet: ["Yağmur", "Yağmur için. Kuru pistte yavaş."],
 };
 const BODIES = {
   light: ["Hafif", "10 kg daha hafif. Küçük çarpmalarda bile hasar alır."],

@@ -33,7 +33,7 @@ test("validateSetup fills defaults and names every problem", () => {
     "setup.body: şunlardan biri olmalı: light, standard, reinforced",
     "setup.gearing: sayı olmalı",
     "setup.turbo: bilinmeyen alan",
-    "setup.tyres: şunlardan biri olmalı: soft, medium, hard",
+    "setup.tyres: şunlardan biri olmalı: soft, medium, hard, wet",
     "setup.wing: 0 ile 10 arasında olmalı (12 verildi)",
   ]);
   assert.deepEqual(validateSetup({ wing: 2.5 }).errors, ["setup.wing: tam sayı olmalı (2.5 verildi)"]);

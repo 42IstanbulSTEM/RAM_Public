@@ -4,6 +4,10 @@
 
 Write a bot that drives a race car. Race it on tracks it has never seen.
 
+> **Rule change: rain.** Any race can now have rain, and it can start or stop partway through.
+> Every tick message has a new `rain` field, and there is a new `wet` tyre for `car.json`.
+> Read [RULES.md](RULES.md) section 8. If you cloned this before, run `git pull` to get the new engine.
+
 - **[RULES.md](RULES.md)**: everything about the game: physics, the bot protocol, scoring.
   Start here (or point your AI agent here).
 - **`starters/`**: minimal working bots in Python, JavaScript, Go, Rust, C++ and Java.
@@ -103,8 +107,8 @@ git commit -m "brake later"
 git push
 ```
 
-- Around halfway, the organizers announce a **rule change**. Run `git pull` in the `RaceAgainstMachine`
-  folder to get it, then update your bot.
+- Around halfway, the organizers announced a **rule change**: rain (see the top of this page). Run
+  `git pull` in the `RaceAgainstMachine` folder to get it, then update your bot.
 - At **code freeze**, we take the latest commit in your repository. Later pushes don't count.
 - Then your bot races alone on 10 secret tracks (qualifying), and the best 8 race each other
   in the final, on the big screen. The scoring is in [RULES.md](RULES.md), section 6.
@@ -185,6 +189,8 @@ npm run race -- mybot --seed 42 --laps 3         # a specific track
 npm run race mybot starters/python starters/javascript   # against other bots
 npm run race mybot mybot mybot                   # against copies of itself
 npm run race -- mybot --no-limits                # no time limits, for debugging
+npm run race -- mybot --dry                      # no rain
+npm run race -- mybot --seed 42 --conditions 7   # same track, other weather and grip
 npm run race -- --help
 ```
 
@@ -200,6 +206,8 @@ npm run bench mybot
 It races your bot alone on 10 training tracks, 2 laps each, and scores it like qualifying
 (RULES.md section 6), with the starter bot as 100 on every track. It also shows how the score
 changed since the last time you ran it. The editor (`npm run dev mybot`) has the same button.
+Since the rain arrived, the benchmark races in the rain too, so scores from before it don't
+compare with scores after it.
 
 Anything your bot writes to **stderr** is shown while it runs and saved in the replay.
 Never write debug output to stdout: that's where your answers go.

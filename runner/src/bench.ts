@@ -13,7 +13,7 @@ import { runMatch } from "./match.ts";
 export const BENCH_TRACKS = Array.from({ length: 10 }, (_, i) => `antrenman-${i + 1}`);
 const LAPS = 2;
 /** Bumped when the yardstick or the physics change, so old cached starter times are not used. */
-const REFERENCE_VERSION = 1;
+const REFERENCE_VERSION = 2;
 
 export interface BenchRow {
   seed: string;

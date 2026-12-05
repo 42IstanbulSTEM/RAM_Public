@@ -2,7 +2,7 @@
 // wing size, speed trail (top speed), battery cells or intercoolers and flame (boost),
 // sidewall colour (tyres), bumpers and outline (body).
 
-export const TYRE_COLORS = { soft: "#e8403a", medium: "#f2c230", hard: "#f4f4f4" };
+export const TYRE_COLORS = { soft: "#e8403a", medium: "#f2c230", hard: "#f4f4f4", wet: "#2f86e8" };
 
 const SHAPES = {
   formula: "M14 46 L40 40 L70 38 L92 30 L150 30 L170 40 L206 48 L206 62 L170 70 L150 80 L92 80 L70 72 L40 70 L14 64 Z",

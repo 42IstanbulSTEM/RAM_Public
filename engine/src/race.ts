@@ -41,6 +41,8 @@ export interface RaceModifier {
   setup?(race: Race): void;
   /** Called at the start of every tick with the surface values. Change them in place. */
   grip?(tick: number, mu: number[]): void;
+  /** Called for every car after `grip`, with a copy of the values for that car. Change them in place. */
+  carGrip?(tick: number, carId: number, mu: number[]): void;
   /** Extra fields for the init message. */
   initFields?(): Record<string, unknown>;
   /** Extra fields for every tick message. */
@@ -101,6 +103,14 @@ export class Race {
     return mu;
   }
 
+  /** Grip per surface for one car this tick, from the race-wide values. */
+  carConditions(cond: Conditions, carId: number): Conditions {
+    if (!this.modifiers.some((m) => m.carGrip)) return cond;
+    const mu = [...cond.mu];
+    for (const m of this.modifiers) m.carGrip?.(this.tick, carId, mu);
+    return { ...cond, mu: mu as Conditions["mu"] };
+  }
+
   /** Grid slots behind the start line, two per row, staggered. */
   private gridPosition(i: number, count: number): [number, number, number] {
     const t = this.track;
@@ -150,7 +160,7 @@ export class Race {
 
     for (const c of active) {
       const cmd = commands[c.id] ?? { throttle: 0, steer: 0 };
-      moveCar(c, cmd, this.track, cond);
+      moveCar(c, cmd, this.track, this.carConditions(cond, c.id));
       applyWalls(c, this.track);
     }
     if (active.length > 1) {

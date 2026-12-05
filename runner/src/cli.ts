@@ -20,7 +20,8 @@ Give the same bot several times to race it against itself.
 Options:
   --seed <seed>        Track seed (default: random)
   --laps <n>           Number of laps (default: 2)
-  --conditions <seed>  Seed for the hidden grip values (default: same as --seed)
+  --conditions <seed>  Seed for the hidden grip values and the weather (default: same as --seed)
+  --dry                No rain
   --out <file>         Where to write the replay (default: out/replay-<seed>.json)
   --no-limits          Turn off time limits (for debugging)
   --quiet              Don't print bot stderr
@@ -34,6 +35,7 @@ const { values, positionals } = parseArgs({
     laps: { type: "string", default: "2" },
     conditions: { type: "string" },
     out: { type: "string" },
+    dry: { type: "boolean", default: false },
     "no-limits": { type: "boolean", default: false },
     quiet: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
@@ -95,6 +97,7 @@ const replay = await runMatch({
   seed,
   conditionsSeed: values.conditions,
   laps,
+  modifiers: values.dry ? [] : undefined,
   limits: values["no-limits"] ? NO_LIMITS : DEFAULT_LIMITS,
   onLog: values.quiet ? undefined : (id, line) => console.error(`[${specs[id]!.name}] ${line}`),
 });

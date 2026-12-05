@@ -1,6 +1,6 @@
 // Runs one race between bot processes and records a replay.
 
-import { CONSTANTS, Race, generateConditions, generateTrack, type DnfReason, type RaceModifier } from "@ram/engine";
+import { CONSTANTS, Race, generateConditions, generateTrack, rain, type DnfReason, type RaceModifier } from "@ram/engine";
 import { BotProcess, parseCommand, type BotSpec } from "./bot.ts";
 import type { Replay, ReplayLog } from "./replay.ts";
 
@@ -20,6 +20,7 @@ export interface MatchOptions {
   conditionsSeed?: string;
   laps: number;
   limits?: Limits;
+  /** Defaults to the rain, with weather from the conditions seed. Pass [] for a dry race. */
   modifiers?: RaceModifier[];
   /** Called with each stderr line from a bot. */
   onLog?: (carId: number, line: string) => void;
@@ -44,7 +45,7 @@ export async function runMatch(opts: MatchOptions): Promise<Replay> {
     conditions: generateConditions(conditionsSeed),
     cars: opts.bots.length,
     laps: opts.laps,
-    modifiers: opts.modifiers,
+    modifiers: opts.modifiers ?? [rain(conditionsSeed)],
     setups: opts.bots.map((b) => b.setup),
   });
 

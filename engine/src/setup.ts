@@ -5,7 +5,7 @@
 import { CONSTANTS } from "./constants.ts";
 
 export type BoostSystem = "hybrid" | "overboost";
-/** A key of TYRES: "soft", "medium" or "hard". */
+/** A key of TYRES: "soft", "medium", "hard" or "wet". */
 export type Tyres = string;
 export type Body = "light" | "standard" | "reinforced";
 
@@ -40,6 +40,7 @@ export const TYRES: Record<string, { grip: number; lifeKm: number }> = {
   soft: { grip: 1.04, lifeKm: 5 },
   medium: { grip: 1.0, lifeKm: 8 },
   hard: { grip: 0.98, lifeKm: 14 },
+  wet: { grip: 0.88, lifeKm: 9 },
 };
 
 export const BODIES: Record<Body, { massDelta: number; threshold: number; damage: number }> = {

@@ -165,7 +165,7 @@ colours are `#rrggbb`. The `setup` changes the car:
 | `boost` | `hybrid`, `overboost` | `hybrid` | see *Boost* above | |
 | `batteryKJ` | 400–1200 (hybrid) | 740 | longer boosts | weight |
 | `rechargeS` | 6–10 (overboost) | 10 | (lower) boost more often | drag (top speed) |
-| `tyres` | `soft`, `medium`, `hard` | `medium` | grip | tyre life |
+| `tyres` | `soft`, `medium`, `hard`, `wet` | `medium` | grip | tyre life |
 | `body` | `light`, `standard`, `reinforced` | `standard` | strength in crashes | weight |
 
 The setup turns into **your car's constants**, sent to your bot in the `init` message
@@ -587,13 +587,72 @@ then exits within 0.3 s is counted as **crashed**, not timed out, so its error i
   a random track, and `npm run dev mybot` gives you an editor that builds and races it with one
   button.
 
-## 8. Rule changes during the event
+## 8. Rule change: RAIN
 
-At around the halfway point, the organizers will announce a **rule change**. It may add
-new fields to the messages and new mechanics to the physics. The engine and this document
-will be updated then.
+From now on, any race can have rain. Rain makes every surface slippery.
 
-Bots that ignore unknown JSON fields will keep working. Bots that crash on them will not.
+### What your bot sees
+
+Every `tick` message has a new field:
+
+```json
+{ "type": "tick", "tick": 1200, "rain": 0.72, "cars": [ ... ] }
+```
+
+- `rain` is the rain intensity, from `0` (dry) to `1` (heavy rain).
+- It is exact: the engine uses the same rounded value you receive.
+
+### What it does
+
+```
+grip = mu * (1 - rain * wetLoss)
+```
+
+| Surface | `wetLoss` |
+|---|---|
+| Asphalt | **hidden**, between 0.25 and 0.40 |
+| Gravel | **hidden**, between 0.10 and 0.20 |
+| Grass | **hidden**, between 0.20 and 0.30 |
+
+Like `mu`, the `wetLoss` values are drawn per race, stay the same for the whole race, and are
+never sent. You know how hard it rains. You don't know how much grip that costs.
+
+### Weather during a race
+
+A race can be:
+
+- **dry** the whole time,
+- **wet** from the start,
+- **dry at first**, with rain arriving partway through,
+- **wet at first**, drying out partway through.
+
+Rain can arrive, or stop, at any moment of the race: right after the start, on the last lap,
+or anywhere in between. When it does, the intensity changes gradually over 20 seconds
+(400 ticks). There is no forecast: you find out when it happens.
+
+### Wet tyres
+
+There is a new tyre for `car.json`: `"tyres": "wet"`.
+
+| `tyres` | `TYRE_GRIP` | `TYRE_LIFE` |
+|---|---|---|
+| `wet` | 0.88 | 9000 m |
+
+On a dry track they are the slowest tyre. In the rain they lose only 30% of the usual grip loss:
+
+```
+grip = mu * (1 - rain * wetLoss * 0.3)        (wet tyres)
+```
+
+Then `tyreGrip` applies as for every tyre (section 3). As a rough guide, wet tyres start to pay
+off on asphalt once `rain` is above about 0.5. You choose tyres before the race and can't change
+them, and you don't know what the weather will be.
+
+### Testing locally
+
+`npm run race` and `npm run dev` now race with the weather drawn from the conditions seed, like
+the arena. With `npm run race`, use `--conditions <seed>` to try other weather on the same track,
+and `--dry` to turn rain off.
 
 ## 9. Fair play
 

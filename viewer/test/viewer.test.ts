@@ -18,7 +18,7 @@ let replay: Replay;
 
 test("a race to look at", async () => {
   // Roomy limits: this tests the viewer's maths, not how fast a busy CI machine is.
-  replay = await runMatch({ seed: "viewer-test", laps: 2, limits: { firstTickMs: 10_000, tickMs: 1_000 }, bots: [starter("python"), starter("javascript")] });
+  replay = await runMatch({ seed: "viewer-test", laps: 2, modifiers: [], limits: { firstTickMs: 10_000, tickMs: 1_000 }, bots: [starter("python"), starter("javascript")] });
   assert.ok(replay.results.every((r) => r.status === "finished"));
 });
 

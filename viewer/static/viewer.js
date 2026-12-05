@@ -24,8 +24,8 @@ const KERB_WHITE = "#f2f2f2";
 const SPARK_FRAMES = 14;
 const DUST_FRAMES = 24;
 const SURFACE_NAMES = ["asfalt", "çakıl", "çim", "bordür"];
-const TYRE_COLORS = { soft: "#e8403a", medium: "#f2c230", hard: "#f4f4f4" };
-const TYRE_NAMES = { soft: "yumuşak", medium: "orta", hard: "sert" };
+const TYRE_COLORS = { soft: "#e8403a", medium: "#f2c230", hard: "#f4f4f4", wet: "#2f86e8" };
+const TYRE_NAMES = { soft: "yumuşak", medium: "orta", hard: "sert", wet: "yağmur" };
 const BODY_NAMES = { light: "hafif", standard: "standart", reinforced: "güçlendirilmiş" };
 const STATUS_NAMES = { timeout: "SÜRE AŞIMI", invalid: "GEÇERSİZ", crashed: "ÇÖKTÜ", stalled: "TAKILDI", wrecked: "HURDA", unfinished: "BİTİREMEDİ" };
 /** Colour from the car's car.json, or one picked by its id. */
