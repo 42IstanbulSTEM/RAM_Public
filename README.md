@@ -12,20 +12,108 @@ Write a bot that drives a race car. Race it on tracks it has never seen.
 - **`garage/`**: set up your car and save `car.json`.
 - **`viewer/`**: watch replays in your browser, and edit and race your bot (`npm run dev mybot`).
 
-## Quick start
+## Step by step
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. It comes with `npm`, which runs
-everything here: there is nothing else to install.
-It runs on macOS, Linux and Windows. For a Python bot you also need Python 3
-(on Windows, tick "Add python.exe to PATH" when installing). For Go, Rust, C++ or Java,
-install that language's compiler; on Windows, C++ needs `g++` (for example from MSYS2/MinGW).
+### 1. Install what you need (once)
+
+- [Node.js](https://nodejs.org) 22.18 or newer. It comes with `npm`, which runs everything
+  here: there is nothing else to install. Check with `node --version`.
+- [Git](https://git-scm.com), to get this kit and to send us your bot.
+- The language you will write your bot in:
+  - **Python**: Python 3. On Windows, tick "Add python.exe to PATH" when installing.
+  - **JavaScript / TypeScript**: nothing more, Node is enough.
+  - **Go, Rust, Java**: that language's compiler.
+  - **C++**: `g++` (on Windows, for example from MSYS2/MinGW).
+
+It all runs on macOS, Linux and Windows.
+
+### 2. Get the kit
 
 ```sh
+git clone https://github.com/42IstanbulSTEM/RAM_Public.git
+cd RAM_Public
 npm install
-npm run race starters/python
 ```
 
-That races the Python starter bot on a random track and saves a replay in `out/`. Watch it:
+Run every command below in this `RAM_Public` folder.
+
+### 3. Watch a race
+
+```sh
+npm run race starters/python
+npm run replay
+```
+
+The first command races the Python starter bot on a random track; the second opens the race in
+your browser. Press **?** there for the keys.
+
+### 4. Make your own bot
+
+Copy the starter for your language (`python`, `javascript`, `go`, `rust`, `cpp` or `java`)
+to a folder of your own:
+
+```sh
+cp -r starters/python mybot              # Windows: xcopy /E /I starters\python mybot
+```
+
+Read [RULES.md](RULES.md) (or give it to your AI agent): it explains the game and what your bot
+receives and answers every tick.
+
+### 5. Improve it
+
+```sh
+npm run dev mybot
+```
+
+This opens an editor beside the race. Change the code, press **Derle ve yarıştır**
+(Ctrl+Enter / Cmd+Enter), watch the race, repeat. Two things to use often:
+
+- Race again on the same track (keep the track name in the **Pist** box): your earlier try shows
+  as a ghost car, and you see how much faster or slower you are.
+- **Antrenman: 10 pist** scores your bot alone on 10 tracks, like qualifying. The starter scores
+  100. A track you don't finish scores 0, so finishing every track matters most.
+
+Optional: `npm run garage mybot` sets up your car (wing, gears, boost, tyres, body).
+
+### 6. Send us your bot
+
+1. On GitHub, create a new, empty, **public** repository, for example `mybot`.
+2. Put your bot folder in it, with `bot.json` at the top:
+
+   ```sh
+   cd mybot
+   git init -b main
+   git add .
+   git commit -m "first bot"
+   git remote add origin https://github.com/<your-name>/mybot.git
+   git push -u origin main
+   ```
+
+3. Send the repository's link to the organizers, the way they tell you at the start.
+
+Send it early: we check that it builds and races, and tell you if something is wrong.
+
+### 7. Keep improving until code freeze
+
+Push every time your bot gets better:
+
+```sh
+git add .
+git commit -m "brake later"
+git push
+```
+
+- Around halfway, the organizers announce a **rule change**. Run `git pull` in the `RAM_Public`
+  folder to get it, then update your bot.
+- At **code freeze**, we take the latest commit in your repository. Later pushes don't count.
+- Then your bot races alone on 10 secret tracks (qualifying), and the best 8 race each other
+  in the final, on the big screen. The scoring is in [RULES.md](RULES.md), section 6.
+
+The rest of this page explains each tool in more detail.
+
+## Watching races
+
+`npm run race` saves each race in `out/`. To watch them:
 
 ```sh
 npm run replay
