@@ -33,7 +33,7 @@ int main() {
     std::getline(std::cin, line);
     json::Value init = json::parse(line);
     int me = (int)init["you"].num;
-    std::vector<Point> points;  // the track's [x, y, width, surface] points, about 5 m apart
+    std::vector<Point> points;  // the track's [x, y, width, surface, kerb] points, about 5 m apart
     for (auto& p : init["track"]["points"].arr) points.push_back({p.arr[0].num, p.arr[1].num});
     int n = (int)points.size();
 

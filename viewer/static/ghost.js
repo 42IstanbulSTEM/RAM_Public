@@ -9,7 +9,7 @@ export function describe(name) {
   let m = RUN.exec(name);
   if (m) return { seed: m[1], label: `${m[1]} · ${m[3].slice(0, 2)}:${m[3].slice(2, 4)}:${m[3].slice(4)}`, time: `${m[3].slice(0, 2)}:${m[3].slice(2, 4)}:${m[3].slice(4)}` };
   m = ONE.exec(name);
-  if (m) return { seed: m[1], label: `${m[1]} · pnpm race`, time: "pnpm race" };
+  if (m) return { seed: m[1], label: `${m[1]} · npm run race`, time: "npm run race" };
   return { seed: null, label: name, time: name };
 }
 

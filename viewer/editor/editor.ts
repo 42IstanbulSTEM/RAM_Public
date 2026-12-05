@@ -1,4 +1,4 @@
-// Code editor beside the 2D race (pnpm dev <bot folder>). Bundled by serve.ts into /editor.js.
+// Code editor beside the 2D race (npm run dev <bot folder>). Bundled by serve.ts into /editor.js.
 // Saving only writes the file. "Derle ve yarıştır" saves, builds, races, and plays the new race.
 
 import { basicSetup, EditorView } from "codemirror";

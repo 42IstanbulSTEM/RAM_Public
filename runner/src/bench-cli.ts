@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm bench <bot folder>
+// npm run bench <bot folder>
 // Races your bot alone on the 10 training tracks and scores it like qualifying,
 // with the Python starter bot as 100. See runner/src/bench.ts.
 
@@ -10,7 +10,7 @@ import { benchHistory, runBench } from "./bench.ts";
 
 const arg = process.argv[2];
 if (!arg || arg.startsWith("-")) {
-  console.error("Usage: pnpm bench <bot folder>\nExample: pnpm bench mybot");
+  console.error("Usage: npm run bench <bot folder>\nExample: npm run bench mybot");
   process.exit(1);
 }
 const base = process.env.INIT_CWD ?? process.cwd();

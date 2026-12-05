@@ -8,7 +8,7 @@ const wrap = (a) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 const direction = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 
 let me = 0;
-let points = []; // [x, y, width, surface], about 5 m apart
+let points = []; // [x, y, width, surface, kerb], about 5 m apart
 
 for await (const line of createInterface({ input: process.stdin })) {
   const msg = JSON.parse(line);

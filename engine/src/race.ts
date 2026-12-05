@@ -35,14 +35,11 @@ export interface RaceOptions {
   setups?: CarSetup[];
 }
 
-/**
- * A rule add-on. Modifiers can change grip each tick and add fields to the
- * messages sent to bots.
- */
+/** A rule add-on: hooks into the race and can add fields to the messages sent to bots. */
 export interface RaceModifier {
   /** Called once when the race is created. */
   setup?(race: Race): void;
-  /** Called at the start of every tick with the grip per surface. Change it in place. */
+  /** Called at the start of every tick with the surface values. Change them in place. */
   grip?(tick: number, mu: number[]): void;
   /** Extra fields for the init message. */
   initFields?(): Record<string, unknown>;
@@ -97,7 +94,7 @@ export class Race {
     for (const m of this.modifiers) m.setup?.(this);
   }
 
-  /** Grip per surface for the current tick, after modifiers. */
+  /** Grip per surface for this tick. */
   currentGrip(): number[] {
     const mu = [...this.conditions.mu];
     for (const m of this.modifiers) m.grip?.(this.tick, mu);

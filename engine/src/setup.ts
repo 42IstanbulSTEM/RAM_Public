@@ -5,7 +5,7 @@
 import { CONSTANTS } from "./constants.ts";
 
 export type BoostSystem = "hybrid" | "overboost";
-/** A key of TYRES: "soft", "medium" or "hard". Rule changes can add more. */
+/** A key of TYRES: "soft", "medium" or "hard". */
 export type Tyres = string;
 export type Body = "light" | "standard" | "reinforced";
 
@@ -35,7 +35,7 @@ export const SETUP_LIMITS = {
   rechargeS: [6, 10],
 } as const;
 
-/** Tyre compounds. A rule change during the event may add one; validation accepts every key here. */
+/** Tyre compounds. Validation accepts every key here. */
 export const TYRES: Record<string, { grip: number; lifeKm: number }> = {
   soft: { grip: 1.04, lifeKm: 5 },
   medium: { grip: 1.0, lifeKm: 8 },

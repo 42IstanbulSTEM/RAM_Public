@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// pnpm replay [replay.json | folder]
+// npm run replay [replay.json | folder]
 // Serves the replay viewer and the replays in a folder (default: out/).
-// pnpm dev <bot folder>
+// npm run dev <bot folder>
 // The same viewer with a code editor for the bot: edit, then build and race it with one button.
 
 import { createServer } from "node:http";
@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { isLocalRequest } from "@ram/runner";
 import { botApi } from "./bot-api.ts";
 
 const HINT = "Make one by copying a starter:  cp -r starters/python mybot";
@@ -24,8 +25,8 @@ const { values, positionals } = (() => {
       },
     });
   } catch {
-    // `pnpm dev` with no folder after it.
-    console.error(`Usage: pnpm dev <bot folder>\nExample: pnpm dev starters/python\n${HINT}`);
+    // `npm run dev` with no folder after it.
+    console.error(`Usage: npm run dev <bot folder>\nExample: npm run dev starters/python\n${HINT}`);
     process.exit(1);
   }
 })();
@@ -35,7 +36,7 @@ const target = resolve(base, positionals[0] ?? "out");
 // With a bot, races are saved in out/, so it may not exist yet.
 if (!existsSync(target) && values.bot && !positionals[0]) mkdirSync(target, { recursive: true });
 if (!existsSync(target)) {
-  console.error(`Not found: ${target}\nRun a race first: pnpm race starters/python`);
+  console.error(`Not found: ${target}\nRun a race first: npm run race starters/python`);
   process.exit(1);
 }
 const isFile = statSync(target).isFile();
@@ -83,6 +84,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
     res.end(body);
   };
+  if (!isLocalRequest(req)) return send(403, "text/plain", "forbidden");
   if (url.pathname.startsWith("/api/bot")) {
     if (!bot) return send(200, TYPES[".json"]!, JSON.stringify({ bot: null }));
     await bot(req, res);

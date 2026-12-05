@@ -21,7 +21,7 @@ def direction(a, b):
 def main():
     init = json.loads(sys.stdin.readline())
     me = init["you"]
-    points = init["track"]["points"]  # [x, y, width, surface], about 5 m apart
+    points = init["track"]["points"]  # [x, y, width, surface, kerb], about 5 m apart
     n = len(points)
 
     for line in sys.stdin:
@@ -54,7 +54,8 @@ def main():
               f"say {speed * 3.6:.0f}/{target_speed * 3.6:.0f} km/h", file=sys.stderr)
 
         print(f"{throttle} {steer:.4f} {boost}", flush=True)
-        print(f"tick {msg['tick']} speed {speed:.1f}", file=sys.stderr) if msg["tick"] % 100 == 0 else None
+        if msg["tick"] % 100 == 0:
+            print(f"tick {msg['tick']} speed {speed:.1f}", file=sys.stderr)  # debug output goes to stderr
 
 
 main()

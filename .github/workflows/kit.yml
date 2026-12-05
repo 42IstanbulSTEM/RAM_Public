@@ -19,13 +19,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+          cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,23 +35,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
       # No time limits: this checks that every bot runs here, not how fast a shared CI machine is.
       - name: Race every starter bot
         run: |
           for bot in python javascript go rust cpp java; do
             echo "::group::$bot"
-            pnpm race "starters/$bot" --seed 42 --laps 1 --no-limits --out "out/ci-$bot.json"
+            npm run race -- "starters/$bot" --seed 42 --laps 1 --no-limits --out "out/ci-$bot.json"
             node -e "const r = require('./out/ci-$bot.json').results[0]; if (r.status !== 'finished') { console.error('$bot: ' + r.status); process.exit(1); }"
             echo "::endgroup::"
           done
 
       - name: Browser editor server starts
         run: |
-          pnpm dev starters/python --no-open --port 5199 > dev.log 2>&1 &
+          npm run dev -- starters/python --no-open --port 5199 > dev.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:5199/ > /dev/null && break; sleep 1; done
           curl -sf http://localhost:5199/api/bot | grep -q '"entry":"bot.py"'
           curl -sf http://localhost:5199/editor.js > /dev/null

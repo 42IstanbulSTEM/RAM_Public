@@ -15,7 +15,7 @@ import (
 type Init struct {
 	You   int `json:"you"`
 	Track struct {
-		Points [][]float64 `json:"points"` // [x, y, width, surface], about 5 m apart
+		Points [][]float64 `json:"points"` // [x, y, width, surface, kerb], about 5 m apart
 	} `json:"track"`
 }
 

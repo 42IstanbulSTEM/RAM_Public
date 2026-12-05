@@ -9,6 +9,6 @@
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@ram/engine": "workspace:*"
+    "@ram/engine": "*"
   }
 }

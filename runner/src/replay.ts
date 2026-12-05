@@ -30,7 +30,7 @@ export interface Replay {
    * over, only show finished cars slowing down.
    */
   frames: CarFrame[][];
-  /** Extra fields from each tick message (for example weather), or null. */
+  /** Extra fields from each tick message (see RULES.md section 8), or null. */
   extras: (Record<string, unknown> | null)[];
   results: CarResult[];
   logs: ReplayLog[];

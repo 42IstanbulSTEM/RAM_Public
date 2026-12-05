@@ -1,5 +1,5 @@
 // A quick race for trying out a bot: your bot against starter bots with random car setups,
-// on a random track. Used by the garage and the code editor (pnpm dev).
+// on a random track. Used by the garage and the code editor (npm run dev).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

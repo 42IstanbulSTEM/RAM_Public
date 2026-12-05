@@ -93,7 +93,7 @@ async function loadList(pick) {
       sel.value = first;
       await loadByName(first);
     } else {
-      $("drop-hint").textContent = "Henüz replay yok. Çalıştır: pnpm race starters/python";
+      $("drop-hint").textContent = "Henüz replay yok. Çalıştır: npm run race starters/python";
       $("stage").classList.add("drop");
     }
   } catch {
@@ -1166,7 +1166,7 @@ if (params.get("garage") === "1" && garageCar) {
 }
 requestAnimationFrame(tick);
 
-// ---------- code editor (pnpm dev <bot folder>) ----------
+// ---------- code editor (npm run dev <bot folder>) ----------
 
 (async () => {
   let bot = null;

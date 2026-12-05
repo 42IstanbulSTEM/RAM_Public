@@ -28,7 +28,7 @@ public class Bot {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
         Json init = Json.parse(in.readLine());
         int me = (int) init.get("you").num;
-        List<double[]> points = new ArrayList<>(); // the track's [x, y, width, surface] points, about 5 m apart
+        List<double[]> points = new ArrayList<>(); // the track's [x, y, width, surface, kerb] points, about 5 m apart
         for (Json p : init.get("track").get("points").arr) points.add(new double[] {p.arr.get(0).num, p.arr.get(1).num});
         int n = points.size();
 

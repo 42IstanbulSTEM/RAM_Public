@@ -213,7 +213,7 @@ aside h2 {
 .race-wait b { font-size: 22px; letter-spacing: .04em; }
 .race-wait.error b { color: #f2766d; }
 
-/* Code editor (pnpm dev <bot folder>), left of the race. */
+/* Code editor (npm run dev <bot folder>), left of the race. */
 main.coding { grid-template-columns: var(--code-w, 40%) 6px minmax(0, 1fr) 300px; }
 .splitter { cursor: col-resize; background: var(--line); }
 .splitter:hover, .splitter.dragging { background: #ffd54a; }

@@ -142,7 +142,7 @@ The car has a **damage** level from 0 (perfect) to 1 (wrecked).
 
 Next to `bot.json`, your bot folder may have a `car.json`. It is read when the race starts and
 cannot change during a race. The same file is used on every track, so choose a compromise.
-Every field is optional; anything missing gets the default. `pnpm garage <your bot folder>`
+Every field is optional; anything missing gets the default. `npm run garage <your bot folder>`
 opens a page that shows what each choice does and saves the file for you.
 
 ```json
@@ -489,7 +489,9 @@ Sent every tick. **Answer every one.**
 ```
 
 - `cars` contains every car in the race, including yours (find yours by `id`).
-- `surface` is `0` asphalt, `1` gravel, `2` grass, `3` kerb.
+- `surface` is what the car is on at its current position (`x`, `y`): `0` asphalt, `1` gravel,
+  `2` grass, `3` kerb. It is the surface step 2 of the next physics step will use.
+- Finished and DNF cars stay in `cars`, with `finished` or `dnf` set to `true`.
 - `energy` is the boost available (0 to 1, see *Boost*) and `damage` the damage level (0 to 1).
   You can see every car's boost and damage, so you know whether a rival can still boost.
 - `boostActive` is `true` while an overboost car is pushing. `distance` is how far the car has
@@ -532,6 +534,10 @@ wants to brake. Drawings never affect the race. Press D in the viewer to hide th
 | First tick (including starting your program) | 3000 ms |
 | Every other tick | 20 ms |
 
+The clock runs from when the tick message is sent until your answer line arrives. Official
+races run on the organizers' computer, with your bot limited to **one CPU core**; it may be
+slower or faster than yours. Leave a good margin: aim for a few milliseconds per tick.
+
 If your bot answers too late, sends something that isn't two or three numbers, or exits,
 its car is **out of the race (DNF)** and is removed from the track. A bot that misses a tick and
 then exits within 0.3 s is counted as **crashed**, not timed out, so its error is easy to find.
@@ -565,7 +571,7 @@ then exits within 0.3 s is counted as **crashed**, not timed out, so its error i
   ```
   The `starters/` folder has a working bot for every language: copy one to start.
 - Add a `car.json` next to it to set up your car (section 3). A bad `car.json` is rejected,
-  with a list of what is wrong: run `pnpm race` locally first.
+  with a list of what is wrong: run `npm run race` locally first.
 - Supported languages: Python, JavaScript/TypeScript (Node), Go, Rust, C++, Java.
 - **To submit**, put your bot folder at the **root of a public GitHub repository**
   (`bot.json` must be at the top) and send the repository's link to the organizers, the way
@@ -577,8 +583,8 @@ then exits within 0.3 s is counted as **crashed**, not timed out, so its error i
 - Your bot is built and raced on the organizers' computer, in a sandbox:
   1 CPU core, 512 MB of memory, **no network access** while racing, at most 50 MB of files
   (not counting `.git`). The build may download dependencies (for example Rust crates).
-- Before the event ends, test the way you will be raced: `pnpm race mybot` races your bot on
-  a random track, and `pnpm dev mybot` gives you an editor that builds and races it with one
+- Before the event ends, test the way you will be raced: `npm run race mybot` races your bot on
+  a random track, and `npm run dev mybot` gives you an editor that builds and races it with one
   button.
 
 ## 8. Rule changes during the event

@@ -1,4 +1,4 @@
-// The code editor's side of the viewer server (pnpm dev <bot folder>):
+// The code editor's side of the viewer server (npm run dev <bot folder>):
 // list, read and save the bot's files, and run a quick race with it.
 
 import type { IncomingMessage, ServerResponse } from "node:http";

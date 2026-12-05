@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm garage <bot folder>
+// npm run garage <bot folder>
 // Opens the garage for one bot: choose the car setup and look, see what it changes, save car.json.
 
 import { createServer } from "node:http";
@@ -9,7 +9,7 @@ import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { SETUP_LIMITS, TYRES, validateSetup } from "@ram/engine";
-import { checkCar, quickRace } from "@ram/runner";
+import { checkCar, isLocalRequest, quickRace } from "@ram/runner";
 import { estimate } from "./estimate.ts";
 
 const { values, positionals } = parseArgs({
@@ -22,7 +22,7 @@ const { values, positionals } = parseArgs({
 
 const base = process.env.INIT_CWD ?? process.cwd();
 if (!positionals[0]) {
-  console.error("Usage: pnpm garage <bot folder>\nExample: pnpm garage starters/python");
+  console.error("Usage: npm run garage <bot folder>\nExample: npm run garage starters/python");
   process.exit(1);
 }
 const botDir = resolve(base, positionals[0]);
@@ -70,6 +70,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(JSON.stringify(body));
   };
+  if (!isLocalRequest(req)) return json(403, { errors: ["forbidden"] });
 
   if (url.pathname === "/api/car" && req.method === "GET") {
     let saved: unknown = null;

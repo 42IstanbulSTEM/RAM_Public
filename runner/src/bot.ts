@@ -94,7 +94,7 @@ export interface CarFile { name?: string; number?: number; look?: CarLook; setup
 /** Checks the contents of a car.json. Returns the car with defaults filled in, and every problem found. */
 export function checkCar(raw: unknown, opts: SetupOptions = {}): { car: CarFile; errors: string[] } {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return { car: { setup: validateSetup(undefined).setup }, errors: ["car.json must be a JSON object"] };
+    return { car: { setup: validateSetup(undefined).setup }, errors: ["car.json bir JSON nesnesi olmalı"] };
   }
   const r = raw as Record<string, unknown>;
   const errors: string[] = [];

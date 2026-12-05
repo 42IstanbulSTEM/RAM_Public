@@ -15,7 +15,7 @@ struct Init {
 
 #[derive(Deserialize)]
 struct Track {
-    /// [x, y, width, surface], about 5 m apart
+    /// [x, y, width, surface, kerb], about 5 m apart
     points: Vec<Vec<f64>>,
 }
 

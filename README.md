@@ -1,5 +1,7 @@
 # Race Against Machine
 
+![Race Against Machine: write a bot, race it on tracks it has never seen](assets/banner.svg)
+
 Write a bot that drives a race car. Race it on tracks it has never seen.
 
 - **[RULES.md](RULES.md)**: everything about the game: physics, the bot protocol, scoring.
@@ -8,24 +10,25 @@ Write a bot that drives a race car. Race it on tracks it has never seen.
 - **`engine/`**: the simulator. Its source is the ground truth for the rules.
 - **`runner/`**: runs races on your machine.
 - **`garage/`**: set up your car and save `car.json`.
-- **`viewer/`**: watch replays in your browser, and edit and race your bot (`pnpm dev mybot`).
+- **`viewer/`**: watch replays in your browser, and edit and race your bot (`npm run dev mybot`).
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io).
+You need [Node.js](https://nodejs.org) 22.18 or newer. It comes with `npm`, which runs
+everything here: there is nothing else to install.
 It runs on macOS, Linux and Windows. For a Python bot you also need Python 3
 (on Windows, tick "Add python.exe to PATH" when installing). For Go, Rust, C++ or Java,
 install that language's compiler; on Windows, C++ needs `g++` (for example from MSYS2/MinGW).
 
 ```sh
-pnpm install
-pnpm race starters/python
+npm install
+npm run race starters/python
 ```
 
 That races the Python starter bot on a random track and saves a replay in `out/`. Watch it:
 
 ```sh
-pnpm replay
+npm run replay
 ```
 
 This opens the replay viewer in your browser. Pick any replay from the list, click a car to
@@ -44,7 +47,7 @@ Press **?** in the viewer for all the keys. What it shows:
 ## Edit and race in the browser
 
 ```sh
-pnpm dev mybot
+npm run dev mybot
 ```
 
 This opens the replay viewer with a code editor beside it. Edit your bot's files there (or load
@@ -81,7 +84,7 @@ and worse at something else, and the same setup is used on every track. Open the
 try choices, see what they change, and save the file:
 
 ```sh
-pnpm garage mybot
+npm run garage mybot
 ```
 
 Without `car.json` you race the default car. The details are in [RULES.md](RULES.md), section 3.
@@ -89,23 +92,26 @@ Without `car.json` you race the default car. The details are in [RULES.md](RULES
 ## Running races
 
 ```sh
-pnpm race mybot                            # alone, random track
-pnpm race mybot --seed 42 --laps 3         # a specific track
-pnpm race mybot starters/python starters/javascript   # against other bots
-pnpm race mybot mybot mybot                # against copies of itself
-pnpm race mybot --no-limits                # no time limits, for debugging
-pnpm race --help
+npm run race mybot                               # alone, random track
+npm run race -- mybot --seed 42 --laps 3         # a specific track
+npm run race mybot starters/python starters/javascript   # against other bots
+npm run race mybot mybot mybot                   # against copies of itself
+npm run race -- mybot --no-limits                # no time limits, for debugging
+npm run race -- --help
 ```
+
+**Options need `--` first.** npm keeps anything that starts with `--` for itself unless a `--`
+comes before it: write `npm run race -- mybot --seed 42`, not `npm run race mybot --seed 42`.
 
 To see how your bot does over many tracks, run the training benchmark:
 
 ```sh
-pnpm bench mybot
+npm run bench mybot
 ```
 
 It races your bot alone on 10 training tracks, 2 laps each, and scores it like qualifying
 (RULES.md section 6), with the starter bot as 100 on every track. It also shows how the score
-changed since the last time you ran it. The editor (`pnpm dev mybot`) has the same button.
+changed since the last time you ran it. The editor (`npm run dev mybot`) has the same button.
 
 Anything your bot writes to **stderr** is shown while it runs and saved in the replay.
 Never write debug output to stdout: that's where your answers go.

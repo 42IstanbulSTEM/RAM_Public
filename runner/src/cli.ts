@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm race <bot> [<bot> ...] [options]
+// npm run race -- <bot> [<bot> ...] [options]
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -11,7 +11,8 @@ import { lapTimes } from "./laps.ts";
 const HELP = `Race Against Machine: run a local race.
 
 Usage:
-  pnpm race <bot> [<bot> ...] [options]
+  npm run race <bot> [<bot> ...]
+  npm run race -- <bot> [<bot> ...] [options]     (options need the -- in front)
 
 A bot is a folder with a bot.json file, or a single source file (.py, .js, .ts, .go, .cpp, .java).
 Give the same bot several times to race it against itself.
@@ -44,7 +45,7 @@ if (values.help || positionals.length === 0) {
   process.exit(values.help ? 0 : 1);
 }
 
-// pnpm runs scripts from the package folder; resolve bot paths from where the user typed the command.
+// npm runs scripts from the package folder; resolve bot paths from where the user typed the command.
 const base = process.env.INIT_CWD ?? process.cwd();
 const seed = values.seed ?? Math.random().toString(36).slice(2, 8);
 const laps = Number(values.laps);
@@ -58,6 +59,10 @@ try {
   specs = positionals.map((p) => resolveBot(resolve(base, p)));
 } catch (e) {
   console.error((e as Error).message);
+  // Without `--`, npm takes the options for itself and passes only their values (`42`).
+  if (process.env.npm_lifecycle_event) {
+    console.error("Options need -- in front of them with npm:  npm run race -- mybot --seed 42 --laps 3");
+  }
   process.exit(1);
 }
 const seen = new Map<string, number>();
@@ -70,7 +75,13 @@ const built = new Set<string>();
 for (const s of specs) {
   if (built.has(s.cwd)) continue;
   built.add(s.cwd);
-  buildBot(s);
+  try {
+    buildBot(s);
+  } catch (e) {
+    // The compiler's own output is already above.
+    console.error(`\n${(e as Error).message}`);
+    process.exit(1);
+  }
 }
 
 console.log(`Track ${seed}, ${laps} lap${laps > 1 ? "s" : ""}, ${specs.length} car${specs.length > 1 ? "s" : ""}`);
@@ -107,4 +118,4 @@ for (const r of replay.results) {
   );
 }
 console.log(`\nReplay: ${out}`);
-console.log("Watch it: pnpm replay   (or edit and race in the browser: pnpm dev <bot folder>)");
+console.log("Watch it: npm run replay   (or edit and race in the browser: npm run dev <bot folder>)");

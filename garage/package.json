@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@ram/engine": "workspace:*",
-    "@ram/runner": "workspace:*"
+    "@ram/engine": "*",
+    "@ram/runner": "*"
   },
   "version": "0.1.0",
   "scripts": {
